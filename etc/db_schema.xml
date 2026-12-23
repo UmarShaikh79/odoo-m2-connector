@@ -1,0 +1,109 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * MageTips_Odoo Module
+ *
+ * Copyright © 2026 Muhammad Umar. All rights reserved.
+ * Licensed under the Open Software License (OSL 3.0).
+ *
+ * @category  MageTips
+ * @package   MageTips_Odoo
+ * @author    Muhammad Umar <umarshiekh619@gmail.com>
+ * @license   https://opensource.org/licenses/OSL-3.0 Open Software License 3.0
+ */
+-->
+<schema xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:Setup/Declaration/Schema/etc/schema.xsd">
+    <table name="magetips_odoo_message_log" resource="default" engine="innodb" comment="Odoo export state per order (outbox + dead letter)">
+        <column xsi:type="int" name="entity_id" unsigned="true" nullable="false" identity="true" comment="ID"/>
+        <column xsi:type="int" name="order_id" unsigned="true" nullable="false" comment="Magento order id"/>
+        <column xsi:type="varchar" name="increment_id" nullable="false" length="32" comment="Order number"/>
+        <column xsi:type="varchar" name="status" nullable="false" length="16" default="pending" comment="pending|processing|retry|success|cancelled|dead"/>
+        <column xsi:type="smallint" name="attempts" unsigned="true" nullable="false" default="0" comment="Attempts so far"/>
+        <column xsi:type="boolean" name="cancel_requested" nullable="false" default="false" comment="Cancelled in Magento"/>
+        <column xsi:type="int" name="odoo_order_id" unsigned="true" nullable="true" comment="sale.order id in Odoo"/>
+        <column xsi:type="text" name="last_error" nullable="true" comment="Last error message"/>
+        <column xsi:type="timestamp" name="next_attempt_at" nullable="true" comment="When a retry is due"/>
+        <column xsi:type="timestamp" name="created_at" nullable="false" default="CURRENT_TIMESTAMP" on_update="false" comment="Created"/>
+        <column xsi:type="timestamp" name="updated_at" nullable="false" default="CURRENT_TIMESTAMP" on_update="true" comment="Updated"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="entity_id"/></constraint>
+        <constraint xsi:type="unique" referenceId="MAGETIPS_ODOO_MESSAGE_LOG_ORDER_ID"><column name="order_id"/></constraint>
+        <index referenceId="MAGETIPS_ODOO_MESSAGE_LOG_STATUS_NEXT" indexType="btree"><column name="status"/><column name="next_attempt_at"/></index>
+    </table>
+    <table name="magetips_odoo_inbound_log" resource="default" engine="innodb" comment="Odoo to Magento changes already handled (dedupe + failures)">
+        <column xsi:type="int" name="entity_id" unsigned="true" nullable="false" identity="true" comment="ID"/>
+        <column xsi:type="varchar" name="kind" nullable="false" length="16" comment="stock|shipment"/>
+        <column xsi:type="varchar" name="ref" nullable="false" length="64" comment="SKU or Odoo picking name"/>
+        <column xsi:type="varchar" name="status" nullable="false" length="16" default="failed" comment="applied|skipped|failed"/>
+        <column xsi:type="varchar" name="odoo_write_date" nullable="true" length="32" comment="Odoo write_date of the applied change"/>
+        <column xsi:type="smallint" name="attempts" unsigned="true" nullable="false" default="0" comment="Attempts"/>
+        <column xsi:type="text" name="message" nullable="true" comment="Result or error"/>
+        <column xsi:type="text" name="payload" nullable="true" comment="Message kept for requeue when failed"/>
+        <column xsi:type="timestamp" name="created_at" nullable="false" default="CURRENT_TIMESTAMP" on_update="false" comment="Created"/>
+        <column xsi:type="timestamp" name="updated_at" nullable="false" default="CURRENT_TIMESTAMP" on_update="true" comment="Updated"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="entity_id"/></constraint>
+        <constraint xsi:type="unique" referenceId="MAGETIPS_ODOO_INBOUND_LOG_KIND_REF"><column name="kind"/><column name="ref"/></constraint>
+    </table>
+    <table name="magetips_odoo_payload_log" resource="default" engine="innodb" comment="Masked copies of sent and received data">
+        <column xsi:type="int" name="entity_id" unsigned="true" nullable="false" identity="true" comment="ID"/>
+        <column xsi:type="varchar" name="direction" nullable="false" length="8" comment="export|import"/>
+        <column xsi:type="varchar" name="entity_type" nullable="false" length="16" comment="order|cancel|stock|shipment"/>
+        <column xsi:type="varchar" name="reference" nullable="false" length="64" comment="Order number, SKU or delivery number"/>
+        <column xsi:type="mediumtext" name="payload" nullable="true" comment="Masked JSON"/>
+        <column xsi:type="timestamp" name="created_at" nullable="false" default="CURRENT_TIMESTAMP" on_update="false" comment="Created"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="entity_id"/></constraint>
+        <index referenceId="MAGETIPS_ODOO_PAYLOAD_LOG_CREATED_AT" indexType="btree"><column name="created_at"/></index>
+        <index referenceId="MAGETIPS_ODOO_PAYLOAD_LOG_REFERENCE" indexType="btree"><column name="reference"/></index>
+    </table>
+    <table name="magetips_odoo_product_queue" resource="default" engine="innodb" comment="Odoo export state per product (outbox)">
+        <column xsi:type="int" name="entity_id" unsigned="true" nullable="false" identity="true" comment="ID"/>
+        <column xsi:type="int" name="product_id" unsigned="true" nullable="false" comment="Magento product id"/>
+        <column xsi:type="varchar" name="sku" nullable="false" length="64" comment="SKU"/>
+        <column xsi:type="varchar" name="status" nullable="false" length="16" default="pending" comment="pending|processing|retry|success|dead"/>
+        <column xsi:type="smallint" name="attempts" unsigned="true" nullable="false" default="0" comment="Attempts so far"/>
+        <column xsi:type="text" name="last_error" nullable="true" comment="Last error message"/>
+        <column xsi:type="timestamp" name="next_attempt_at" nullable="true" comment="When a retry is due"/>
+        <column xsi:type="timestamp" name="created_at" nullable="false" default="CURRENT_TIMESTAMP" on_update="false" comment="Created"/>
+        <column xsi:type="timestamp" name="updated_at" nullable="false" default="CURRENT_TIMESTAMP" on_update="true" comment="Updated"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="entity_id"/></constraint>
+        <constraint xsi:type="unique" referenceId="MAGETIPS_ODOO_PRODUCT_QUEUE_PRODUCT_ID"><column name="product_id"/></constraint>
+        <index referenceId="MAGETIPS_ODOO_PRODUCT_QUEUE_STATUS" indexType="btree"><column name="status"/><column name="next_attempt_at"/></index>
+    </table>
+    <table name="magetips_odoo_stock_sync" resource="default" engine="innodb" comment="Stock quantities last sent to Odoo">
+        <column xsi:type="int" name="entity_id" unsigned="true" nullable="false" identity="true" comment="ID"/>
+        <column xsi:type="varchar" name="sku" nullable="false" length="64" comment="SKU"/>
+        <column xsi:type="decimal" name="quantity" precision="12" scale="4" nullable="false" default="0" comment="Quantity"/>
+        <column xsi:type="varchar" name="location" nullable="false" length="128" default="" comment="Odoo location setting"/>
+        <column xsi:type="text" name="last_error" nullable="true" comment="Why it was not written"/>
+        <column xsi:type="timestamp" name="updated_at" nullable="false" default="CURRENT_TIMESTAMP" on_update="true" comment="Updated"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="entity_id"/></constraint>
+        <constraint xsi:type="unique" referenceId="MAGETIPS_ODOO_STOCK_SYNC_SKU"><column name="sku"/></constraint>
+    </table>
+    <table name="magetips_odoo_mapping" resource="default" engine="innodb" comment="Field mappings per store level">
+        <column xsi:type="int" name="entity_id" unsigned="true" nullable="false" identity="true" comment="ID"/>
+        <column xsi:type="varchar" name="entity_type" nullable="false" length="16" comment="order|customer|billing_address|shipping_address|order_line"/>
+        <column xsi:type="varchar" name="scope" nullable="false" length="8" default="default" comment="default|websites|stores"/>
+        <column xsi:type="int" name="scope_id" unsigned="true" nullable="false" default="0" comment="Website or store ID"/>
+        <column xsi:type="varchar" name="direction" nullable="false" length="8" default="export" comment="Direction"/>
+        <column xsi:type="varchar" name="odoo_model" nullable="false" length="64" comment="Odoo model"/>
+        <column xsi:type="varchar" name="odoo_field" nullable="false" length="64" comment="Odoo field"/>
+        <column xsi:type="varchar" name="source_type" nullable="false" length="16" comment="Where the value comes from"/>
+        <column xsi:type="varchar" name="magento_field" nullable="true" length="128" comment="Magento field"/>
+        <column xsi:type="varchar" name="conversion" nullable="true" length="16" comment="How the value is converted"/>
+        <column xsi:type="text" name="value_map" nullable="true" comment="JSON of Magento value to Odoo value"/>
+        <column xsi:type="varchar" name="default_value" nullable="true" length="255" comment="Used when the source is empty"/>
+        <column xsi:type="boolean" name="is_required" nullable="false" default="false" comment="Required"/>
+        <column xsi:type="varchar" name="send_on" nullable="false" length="8" default="create" comment="create|update|both"/>
+        <column xsi:type="boolean" name="is_active" nullable="false" default="true" comment="Active"/>
+        <column xsi:type="timestamp" name="created_at" nullable="false" default="CURRENT_TIMESTAMP" on_update="false" comment="Created"/>
+        <column xsi:type="timestamp" name="updated_at" nullable="false" default="CURRENT_TIMESTAMP" on_update="true" comment="Updated"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="entity_id"/></constraint>
+        <constraint xsi:type="unique" referenceId="MAGETIPS_ODOO_MAPPING_FIELD">
+            <column name="entity_type"/>
+            <column name="scope"/>
+            <column name="scope_id"/>
+            <column name="direction"/>
+            <column name="odoo_model"/>
+            <column name="odoo_field"/>
+        </constraint>
+    </table>
+</schema>

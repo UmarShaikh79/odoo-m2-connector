@@ -1,0 +1,85 @@
+{
+    "magetips_odoo_message_log": {
+        "column": {
+            "entity_id": true,
+            "order_id": true,
+            "increment_id": true,
+            "status": true,
+            "attempts": true,
+            "odoo_order_id": true,
+            "last_error": true,
+            "next_attempt_at": true,
+            "created_at": true,
+            "updated_at": true,
+            "cancel_requested": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "MAGETIPS_ODOO_MESSAGE_LOG_ORDER_ID": true
+        },
+        "index": {
+            "MAGETIPS_ODOO_MESSAGE_LOG_STATUS_NEXT": true,
+            "MAGETIPS_ODOO_MESSAGE_LOG_STATUS_NEXT_ATTEMPT_AT": true
+        }
+    },
+    "magetips_odoo_inbound_log": {
+        "column": {
+            "entity_id": true,
+            "kind": true,
+            "ref": true,
+            "status": true,
+            "odoo_write_date": true,
+            "attempts": true,
+            "message": true,
+            "payload": true,
+            "created_at": true,
+            "updated_at": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "MAGETIPS_ODOO_INBOUND_LOG_KIND_REF": true
+        }
+    },
+    "magetips_odoo_payload_log": {
+        "column": {
+            "entity_id": true,
+            "direction": true,
+            "entity_type": true,
+            "reference": true,
+            "payload": true,
+            "created_at": true
+        },
+        "index": {
+            "MAGETIPS_ODOO_PAYLOAD_LOG_CREATED_AT": true,
+            "MAGETIPS_ODOO_PAYLOAD_LOG_REFERENCE": true
+        },
+        "constraint": {
+            "PRIMARY": true
+        }
+    },
+    "magetips_odoo_mapping": {
+        "column": {
+            "entity_id": true,
+            "entity_type": true,
+            "scope": true,
+            "scope_id": true,
+            "direction": true,
+            "odoo_model": true,
+            "odoo_field": true,
+            "source_type": true,
+            "magento_field": true,
+            "conversion": true,
+            "value_map": true,
+            "default_value": true,
+            "is_required": true,
+            "send_on": true,
+            "is_active": true,
+            "created_at": true,
+            "updated_at": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "UNQ_32C17FC5719ED1E43584012EF224E2B9": true
+        }
+    }
+}

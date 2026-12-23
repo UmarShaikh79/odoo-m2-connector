@@ -1,0 +1,40 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * MageTips_Odoo Module
+ *
+ * Copyright © 2026 Muhammad Umar. All rights reserved.
+ * Licensed under the Open Software License (OSL 3.0).
+ *
+ * @category  MageTips
+ * @package   MageTips_Odoo
+ * @author    Muhammad Umar <umarshiekh619@gmail.com>
+ * @license   https://opensource.org/licenses/OSL-3.0 Open Software License 3.0
+ */
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:Acl/etc/acl.xsd">
+    <acl>
+        <resources>
+            <resource id="Magento_Backend::admin">
+                <resource id="Magento_Backend::stores">
+                    <resource id="Magento_Backend::stores_settings">
+                        <resource id="Magento_Config::config">
+                            <resource id="MageTips_Odoo::config" title="Odoo Connector" translate="title" sortOrder="90"/>
+                        </resource>
+                    </resource>
+                </resource>
+                <resource id="Magento_Sales::sales">
+                    <resource id="Magento_Sales::sales_operation">
+                        <resource id="MageTips_Odoo::log" title="Odoo Export Log" translate="title" sortOrder="90">
+                            <resource id="MageTips_Odoo::log_replay" title="Replay failed Odoo exports" translate="title" sortOrder="10"/>
+                        </resource>
+                        <resource id="MageTips_Odoo::payload" title="Odoo Payloads" translate="title" sortOrder="91"/>
+                        <resource id="MageTips_Odoo::mapping" title="Odoo Field Mapping" translate="title" sortOrder="92">
+                            <resource id="MageTips_Odoo::mapping_preview" title="Preview order data" translate="title" sortOrder="10"/>
+                        </resource>
+                    </resource>
+                </resource>
+            </resource>
+        </resources>
+    </acl>
+</config>

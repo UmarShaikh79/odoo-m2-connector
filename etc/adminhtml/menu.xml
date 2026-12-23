@@ -1,0 +1,34 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * MageTips_Odoo Module
+ *
+ * Copyright © 2026 Muhammad Umar. All rights reserved.
+ * Licensed under the Open Software License (OSL 3.0).
+ *
+ * @category  MageTips
+ * @package   MageTips_Odoo
+ * @author    Muhammad Umar <umarshiekh619@gmail.com>
+ * @license   https://opensource.org/licenses/OSL-3.0 Open Software License 3.0
+ */
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Backend:etc/menu.xsd">
+    <menu>
+        <add id="MageTips_Odoo::log" title="Odoo Export Log" translate="title" module="MageTips_Odoo"
+             parent="Magento_Sales::sales_operation" sortOrder="90" action="magetips_odoo/log/index" resource="MageTips_Odoo::log"/>
+        <add id="MageTips_Odoo::payload" title="Odoo Payloads" translate="title" module="MageTips_Odoo"
+             parent="Magento_Sales::sales_operation" sortOrder="91" action="magetips_odoo/payload/index" resource="MageTips_Odoo::payload"/>
+        <add id="MageTips_Odoo::mapping_order" title="Odoo Order Mapping" translate="title" module="MageTips_Odoo"
+             parent="Magento_Sales::sales_operation" sortOrder="92" action="magetips_odoo/mapping/order" resource="MageTips_Odoo::mapping"/>
+        <add id="MageTips_Odoo::mapping_customer" title="Odoo Customer Mapping" translate="title" module="MageTips_Odoo"
+             parent="Magento_Sales::sales_operation" sortOrder="93" action="magetips_odoo/mapping/customer" resource="MageTips_Odoo::mapping"/>
+        <add id="MageTips_Odoo::mapping_order_line" title="Odoo Order Line Mapping" translate="title" module="MageTips_Odoo"
+             parent="Magento_Sales::sales_operation" sortOrder="96" action="magetips_odoo/mapping/orderline" resource="MageTips_Odoo::mapping"/>
+        <add id="MageTips_Odoo::mapping_shipping_address" title="Odoo Shipping Address Mapping" translate="title" module="MageTips_Odoo"
+             parent="Magento_Sales::sales_operation" sortOrder="95" action="magetips_odoo/mapping/shippingaddress" resource="MageTips_Odoo::mapping"/>
+        <add id="MageTips_Odoo::mapping_billing_address" title="Odoo Billing Address Mapping" translate="title" module="MageTips_Odoo"
+             parent="Magento_Sales::sales_operation" sortOrder="94" action="magetips_odoo/mapping/billingaddress" resource="MageTips_Odoo::mapping"/>
+        <add id="MageTips_Odoo::mapping_product" title="Odoo Product Mapping" translate="title" module="MageTips_Odoo"
+             parent="Magento_Sales::sales_operation" sortOrder="97" action="magetips_odoo/mapping/product" resource="MageTips_Odoo::mapping"/>
+    </menu>
+</config>

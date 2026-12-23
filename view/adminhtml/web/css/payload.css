@@ -1,0 +1,86 @@
+/**
+ * MageTips_Odoo Module
+ *
+ * Copyright © 2026 Muhammad Umar. All rights reserved.
+ * Licensed under the Open Software License (OSL 3.0).
+ */
+
+.odoo-card {
+    background: #fff;
+    border: 1px solid #e3e3e3;
+    border-radius: 4px;
+    margin-bottom: 2rem;
+    padding: 2rem;
+}
+
+.odoo-card-header {
+    align-items: center;
+    border-bottom: 1px solid #e3e3e3;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+    padding-bottom: 1.5rem;
+}
+
+.odoo-reference {
+    font-size: 1.8rem;
+}
+
+.odoo-badge {
+    background: #eef4fb;
+    border-radius: 1rem;
+    color: #1f4b79;
+    font-size: 1.2rem;
+    padding: .2rem 1rem;
+}
+
+.odoo-badge-muted {
+    background: #f0f0f0;
+    color: #777;
+}
+
+.odoo-date {
+    color: #777;
+    margin-left: auto;
+}
+
+.odoo-values {
+    display: grid;
+    grid-template-columns: minmax(16rem, 24rem) 1fr;
+    margin: 0;
+}
+
+.odoo-values dt,
+.odoo-values dd {
+    border-bottom: 1px solid #f0f0f0;
+    margin: 0;
+    padding: .8rem 0;
+    word-break: break-word;
+}
+
+.odoo-values dt {
+    color: #666;
+    font-weight: 600;
+}
+
+.odoo-table-title {
+    margin: 2.5rem 0 1rem;
+}
+
+.odoo-json {
+    margin-top: 2rem;
+}
+
+.odoo-json summary {
+    color: #007bdb;
+    cursor: pointer;
+}
+
+.odoo-json pre {
+    background: #f8f8f8;
+    border: 1px solid #e3e3e3;
+    max-height: 50rem;
+    overflow: auto;
+    padding: 1.5rem;
+}

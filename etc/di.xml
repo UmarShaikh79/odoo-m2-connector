@@ -1,0 +1,288 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * MageTips_Odoo Module
+ *
+ * Copyright © 2026 Muhammad Umar. All rights reserved.
+ * Licensed under the Open Software License (OSL 3.0).
+ *
+ * @category  MageTips
+ * @package   MageTips_Odoo
+ * @author    Muhammad Umar <umarshiekh619@gmail.com>
+ * @license   https://opensource.org/licenses/OSL-3.0 Open Software License 3.0
+ */
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <preference for="MageTips\Odoo\Api\Data\MappingInterface" type="MageTips\Odoo\Data\Mapping"/>
+    <preference for="MageTips\Odoo\Api\MappingRepositoryInterface" type="MageTips\Odoo\Repository\MappingRepository"/>
+    <preference for="MageTips\Odoo\Api\Data\PayloadLogInterface" type="MageTips\Odoo\Data\PayloadLog"/>
+    <preference for="MageTips\Odoo\Api\PayloadLogRepositoryInterface" type="MageTips\Odoo\Repository\PayloadLogRepository"/>
+    <preference for="MageTips\Odoo\Api\Data\MessageLogInterface" type="MageTips\Odoo\Data\MessageLog"/>
+    <preference for="MageTips\Odoo\Api\MessageLogRepositoryInterface" type="MageTips\Odoo\Repository\MessageLogRepository"/>
+    <preference for="MageTips\Odoo\Api\ProductQueueRepositoryInterface" type="MageTips\Odoo\Repository\ProductQueueRepository"/>
+    <preference for="MageTips\Odoo\Api\StockSyncRepositoryInterface" type="MageTips\Odoo\Repository\StockSyncRepository"/>
+    <preference for="MageTips\Odoo\Api\Data\InboundLogInterface" type="MageTips\Odoo\Data\InboundLog"/>
+    <preference for="MageTips\Odoo\Api\InboundLogRepositoryInterface" type="MageTips\Odoo\Repository\InboundLogRepository"/>
+    <type name="Magento\Framework\Console\CommandListInterface">
+        <arguments>
+            <argument name="commands" xsi:type="array">
+                <item name="magetips_odoo_cleanup" xsi:type="object">MageTips\Odoo\Console\CleanupCommand</item>
+                <item name="magetips_odoo_requeue" xsi:type="object">MageTips\Odoo\Console\RequeueCommand</item>
+                <item name="magetips_odoo_status" xsi:type="object">MageTips\Odoo\Console\StatusCommand</item>
+                <item name="magetips_odoo_inbound_poll" xsi:type="object">MageTips\Odoo\Console\InboundPollCommand</item>
+                <item name="magetips_odoo_inbound_requeue" xsi:type="object">MageTips\Odoo\Console\InboundRequeueCommand</item>
+                <item name="magetips_odoo_product_export" xsi:type="object">MageTips\Odoo\Console\ProductExportCommand</item>
+                <item name="magetips_odoo_stock_export" xsi:type="object">MageTips\Odoo\Console\StockExportCommand</item>
+                <item name="magetips_odoo_mapping_fields" xsi:type="object">MageTips\Odoo\Console\MappingFieldsCommand</item>
+            </argument>
+        </arguments>
+    </type>
+    <virtualType name="MageTips\Odoo\Model\ResourceModel\MessageLogGridCollection" type="Magento\Framework\View\Element\UiComponent\DataProvider\SearchResult">
+        <arguments>
+            <argument name="mainTable" xsi:type="string">magetips_odoo_message_log</argument>
+            <argument name="resourceModel" xsi:type="string">MageTips\Odoo\Model\ResourceModel\MessageLogResource</argument>
+        </arguments>
+    </virtualType>
+    <virtualType name="MageTips\Odoo\Model\ResourceModel\PayloadLogGridCollection" type="Magento\Framework\View\Element\UiComponent\DataProvider\SearchResult">
+        <arguments>
+            <argument name="mainTable" xsi:type="string">magetips_odoo_payload_log</argument>
+            <argument name="resourceModel" xsi:type="string">MageTips\Odoo\Model\ResourceModel\PayloadLogResource</argument>
+        </arguments>
+    </virtualType>
+    <type name="Magento\Framework\View\Element\UiComponent\DataProvider\CollectionFactory">
+        <arguments>
+            <argument name="collections" xsi:type="array">
+                <item name="magetips_odoo_payload_listing_data_source" xsi:type="string">MageTips\Odoo\Model\ResourceModel\PayloadLogGridCollection</item>
+                <item name="magetips_odoo_log_listing_data_source" xsi:type="string">MageTips\Odoo\Model\ResourceModel\MessageLogGridCollection</item>
+            </argument>
+        </arguments>
+    </type>
+    <!-- The connector logs to its own file, var/log/magetips_odoo.log. -->
+    <type name="MageTips\Odoo\Logger\Logger">
+        <arguments>
+            <argument name="name" xsi:type="string">magetips_odoo</argument>
+            <argument name="handlers" xsi:type="array">
+                <item name="odoo" xsi:type="object">MageTips\Odoo\Logger\Handler</item>
+            </argument>
+        </arguments>
+    </type>
+    <!-- Payloads go to a second file, only while "Debug logging" is on. -->
+    <virtualType name="MageTips\Odoo\Logger\DebugLogger" type="MageTips\Odoo\Logger\Logger">
+        <arguments>
+            <argument name="name" xsi:type="string">magetips_odoo_debug</argument>
+            <argument name="handlers" xsi:type="array">
+                <item name="odoo" xsi:type="object">MageTips\Odoo\Logger\DebugHandler</item>
+            </argument>
+        </arguments>
+    </virtualType>
+    <type name="MageTips\Odoo\Logger\PayloadLogger">
+        <arguments>
+            <argument name="logger" xsi:type="object">MageTips\Odoo\Logger\DebugLogger</argument>
+        </arguments>
+    </type>
+    <type name="MageTips\Odoo\Console\InboundPollCommand">
+        <arguments>
+            <argument name="logger" xsi:type="object">MageTips\Odoo\Logger\Logger</argument>
+        </arguments>
+    </type>
+    <type name="MageTips\Odoo\Cron\PollInbound">
+        <arguments>
+            <argument name="logger" xsi:type="object">MageTips\Odoo\Logger\Logger</argument>
+        </arguments>
+    </type>
+    <type name="MageTips\Odoo\Observer\CancelOrder">
+        <arguments>
+            <argument name="logger" xsi:type="object">MageTips\Odoo\Logger\Logger</argument>
+        </arguments>
+    </type>
+    <type name="MageTips\Odoo\Observer\PublishOrder">
+        <arguments>
+            <argument name="logger" xsi:type="object">MageTips\Odoo\Logger\Logger</argument>
+        </arguments>
+    </type>
+    <type name="MageTips\Odoo\Queue\Consumer\ShipmentImportConsumer">
+        <arguments>
+            <argument name="logger" xsi:type="object">MageTips\Odoo\Logger\Logger</argument>
+            <argument name="service" xsi:type="object">MageTips\Odoo\Service\Import\Shipment\CreateShipmentService\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="MageTips\Odoo\Queue\Consumer\StockImportConsumer">
+        <arguments>
+            <argument name="logger" xsi:type="object">MageTips\Odoo\Logger\Logger</argument>
+            <argument name="service" xsi:type="object">MageTips\Odoo\Service\Import\Inventory\UpdateStockService\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="MageTips\Odoo\Service\Export\Order\HandleExportFailureService">
+        <arguments>
+            <argument name="logger" xsi:type="object">MageTips\Odoo\Logger\Logger</argument>
+        </arguments>
+    </type>
+    <type name="MageTips\Odoo\Service\Export\Order\ProcessOrderExportService">
+        <arguments>
+            <argument name="logger" xsi:type="object">MageTips\Odoo\Logger\Logger</argument>
+        </arguments>
+    </type>
+    <type name="MageTips\Odoo\Service\Export\Order\RequeueOrderService">
+        <arguments>
+            <argument name="logger" xsi:type="object">MageTips\Odoo\Logger\Logger</argument>
+        </arguments>
+    </type>
+    <type name="MageTips\Odoo\Service\Import\Inventory\RefreshStockService">
+        <arguments>
+            <argument name="logger" xsi:type="object">MageTips\Odoo\Logger\Logger</argument>
+        </arguments>
+    </type>
+    <type name="MageTips\Odoo\Service\Import\Inventory\UpdateStockService">
+        <arguments>
+            <argument name="logger" xsi:type="object">MageTips\Odoo\Logger\Logger</argument>
+        </arguments>
+    </type>
+    <type name="MageTips\Odoo\Service\Import\Shipment\CreateShipmentService">
+        <arguments>
+            <argument name="logger" xsi:type="object">MageTips\Odoo\Logger\Logger</argument>
+        </arguments>
+    </type>
+    <type name="MageTips\Odoo\System\Config">
+        <arguments>
+            <argument name="logger" xsi:type="object">MageTips\Odoo\Logger\Logger</argument>
+        </arguments>
+    </type>
+    <!-- Consumers get proxies: a service and its dependencies are only built when a message arrives. -->
+    <type name="MageTips\Odoo\Queue\Consumer\OrderExportConsumer">
+        <arguments>
+            <argument name="logger" xsi:type="object">MageTips\Odoo\Logger\Logger</argument>
+            <argument name="processOrderExport" xsi:type="object">MageTips\Odoo\Service\Export\Order\ProcessOrderExportService\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="MageTips\Odoo\Observer\PublishProduct">
+        <arguments>
+            <argument name="logger" xsi:type="object">MageTips\Odoo\Logger\Logger</argument>
+        </arguments>
+    </type>
+    <type name="MageTips\Odoo\Service\Export\Product\ExportProductService">
+        <arguments>
+            <argument name="logger" xsi:type="object">MageTips\Odoo\Logger\Logger</argument>
+        </arguments>
+    </type>
+    <type name="MageTips\Odoo\Service\Export\Product\ProcessProductExportService">
+        <arguments>
+            <argument name="logger" xsi:type="object">MageTips\Odoo\Logger\Logger</argument>
+        </arguments>
+    </type>
+    <type name="MageTips\Odoo\Queue\Consumer\ProductExportConsumer">
+        <arguments>
+            <argument name="logger" xsi:type="object">MageTips\Odoo\Logger\Logger</argument>
+            <argument name="processProductExport" xsi:type="object">MageTips\Odoo\Service\Export\Product\ProcessProductExportService\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="MageTips\Odoo\Console\ProductExportCommand">
+        <arguments>
+            <argument name="queueAll" xsi:type="object">MageTips\Odoo\Service\Export\Product\QueueAllProductsService\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="MageTips\Odoo\Service\Export\Inventory\ExportStockService">
+        <arguments>
+            <argument name="logger" xsi:type="object">MageTips\Odoo\Logger\Logger</argument>
+        </arguments>
+    </type>
+    <type name="MageTips\Odoo\Cron\ExportStock">
+        <arguments>
+            <argument name="logger" xsi:type="object">MageTips\Odoo\Logger\Logger</argument>
+        </arguments>
+    </type>
+    <type name="MageTips\Odoo\Console\StockExportCommand">
+        <arguments>
+            <argument name="exportStock" xsi:type="object">MageTips\Odoo\Service\Export\Inventory\ExportStockService\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="MageTips\Odoo\Service\Payload\StorePayloadService">
+        <arguments>
+            <argument name="logger" xsi:type="object">MageTips\Odoo\Logger\Logger</argument>
+        </arguments>
+    </type>
+    <type name="MageTips\Odoo\Cron\CleanupPayloads">
+        <arguments>
+            <argument name="logger" xsi:type="object">MageTips\Odoo\Logger\Logger</argument>
+        </arguments>
+    </type>
+    <type name="MageTips\Odoo\Controller\Adminhtml\Log\Replay">
+        <arguments>
+            <argument name="logger" xsi:type="object">MageTips\Odoo\Logger\Logger</argument>
+        </arguments>
+    </type>
+    <type name="MageTips\Odoo\Controller\Adminhtml\Log\MassReplay">
+        <arguments>
+            <argument name="logger" xsi:type="object">MageTips\Odoo\Logger\Logger</argument>
+        </arguments>
+    </type>
+    <type name="MageTips\Odoo\Controller\Adminhtml\Payload\View">
+        <arguments>
+            <argument name="logger" xsi:type="object">MageTips\Odoo\Logger\Logger</argument>
+        </arguments>
+    </type>
+    <type name="MageTips\Odoo\Console\InboundRequeueCommand">
+        <arguments>
+            <argument name="logger" xsi:type="object">MageTips\Odoo\Logger\Logger</argument>
+        </arguments>
+    </type>
+    <type name="MageTips\Odoo\Console\MappingFieldsCommand">
+        <arguments>
+            <argument name="logger" xsi:type="object">MageTips\Odoo\Logger\Logger</argument>
+        </arguments>
+    </type>
+    <type name="MageTips\Odoo\Controller\Adminhtml\Mapping\Edit">
+        <arguments>
+            <argument name="logger" xsi:type="object">MageTips\Odoo\Logger\Logger</argument>
+        </arguments>
+    </type>
+    <type name="MageTips\Odoo\Controller\Adminhtml\Mapping\Save">
+        <arguments>
+            <argument name="logger" xsi:type="object">MageTips\Odoo\Logger\Logger</argument>
+        </arguments>
+    </type>
+    <type name="MageTips\Odoo\Controller\Adminhtml\Mapping\Delete">
+        <arguments>
+            <argument name="logger" xsi:type="object">MageTips\Odoo\Logger\Logger</argument>
+        </arguments>
+    </type>
+    <virtualType name="MageTips\Odoo\Ui\DataProvider\OrderMappingDataProvider" type="MageTips\Odoo\Ui\DataProvider\MappingDataProvider">
+        <arguments>
+            <argument name="entityType" xsi:type="string">order</argument>
+        </arguments>
+    </virtualType>
+    <virtualType name="MageTips\Odoo\Ui\DataProvider\CustomerMappingDataProvider" type="MageTips\Odoo\Ui\DataProvider\MappingDataProvider">
+        <arguments>
+            <argument name="entityType" xsi:type="string">customer</argument>
+        </arguments>
+    </virtualType>
+    <virtualType name="MageTips\Odoo\Ui\DataProvider\BillingAddressMappingDataProvider" type="MageTips\Odoo\Ui\DataProvider\MappingDataProvider">
+        <arguments>
+            <argument name="entityType" xsi:type="string">billing_address</argument>
+        </arguments>
+    </virtualType>
+    <virtualType name="MageTips\Odoo\Ui\DataProvider\ShippingAddressMappingDataProvider" type="MageTips\Odoo\Ui\DataProvider\MappingDataProvider">
+        <arguments>
+            <argument name="entityType" xsi:type="string">shipping_address</argument>
+        </arguments>
+    </virtualType>
+    <virtualType name="MageTips\Odoo\Ui\DataProvider\OrderLineMappingDataProvider" type="MageTips\Odoo\Ui\DataProvider\MappingDataProvider">
+        <arguments>
+            <argument name="entityType" xsi:type="string">order_line</argument>
+        </arguments>
+    </virtualType>
+    <virtualType name="MageTips\Odoo\Ui\DataProvider\ProductMappingDataProvider" type="MageTips\Odoo\Ui\DataProvider\MappingDataProvider">
+        <arguments>
+            <argument name="entityType" xsi:type="string">product</argument>
+        </arguments>
+    </virtualType>
+    <type name="MageTips\Odoo\Controller\Adminhtml\Mapping\ImportPost">
+        <arguments>
+            <argument name="logger" xsi:type="object">MageTips\Odoo\Logger\Logger</argument>
+        </arguments>
+    </type>
+    <type name="MageTips\Odoo\Controller\Adminhtml\Mapping\Preview">
+        <arguments>
+            <argument name="logger" xsi:type="object">MageTips\Odoo\Logger\Logger</argument>
+        </arguments>
+    </type>
+</config>

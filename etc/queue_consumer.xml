@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * MageTips_Odoo Module
+ *
+ * Copyright © 2026 Muhammad Umar. All rights reserved.
+ * Licensed under the Open Software License (OSL 3.0).
+ *
+ * @category  MageTips
+ * @package   MageTips_Odoo
+ * @author    Muhammad Umar <umarshiekh619@gmail.com>
+ * @license   https://opensource.org/licenses/OSL-3.0 Open Software License 3.0
+ */
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework-message-queue:etc/consumer.xsd">
+    <consumer name="magetips.odoo.order.export" queue="magetips.odoo.order.export" connection="amqp" maxMessages="100"/>
+    <consumer name="magetips.odoo.inbound.stock" queue="magetips.odoo.inbound.stock" connection="amqp" maxMessages="500"/>
+    <consumer name="magetips.odoo.inbound.shipment" queue="magetips.odoo.inbound.shipment" connection="amqp" maxMessages="200"/>
+    <consumer name="magetips.odoo.product.export" queue="magetips.odoo.product.export" connection="amqp" maxMessages="200"/>
+</config>

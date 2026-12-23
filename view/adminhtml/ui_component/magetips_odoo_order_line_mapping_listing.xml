@@ -1,0 +1,130 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * MageTips_Odoo Module
+ *
+ * Copyright © 2026 Muhammad Umar. All rights reserved.
+ * Licensed under the Open Software License (OSL 3.0).
+ *
+ * @category  MageTips
+ * @package   MageTips_Odoo
+ * @author    Muhammad Umar <umarshiekh619@gmail.com>
+ * @license   https://opensource.org/licenses/OSL-3.0 Open Software License 3.0
+ */
+-->
+<listing xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Ui:etc/ui_configuration.xsd">
+    <argument name="data" xsi:type="array">
+        <item name="js_config" xsi:type="array">
+            <item name="provider" xsi:type="string">magetips_odoo_order_line_mapping_listing.magetips_odoo_order_line_mapping_listing_data_source</item>
+        </item>
+    </argument>
+    <settings>
+        <buttons>
+            <button name="preview" class="MageTips\Odoo\Block\Adminhtml\Mapping\PreviewButton"/>
+            <button name="export" class="MageTips\Odoo\Block\Adminhtml\Mapping\ExportButton"/>
+            <button name="import" class="MageTips\Odoo\Block\Adminhtml\Mapping\ImportButton"/>
+            <button name="add" class="MageTips\Odoo\Block\Adminhtml\Mapping\AddButton"/>
+        </buttons>
+        <spinner>magetips_odoo_mapping_columns</spinner>
+        <deps>
+            <dep>magetips_odoo_order_line_mapping_listing.magetips_odoo_order_line_mapping_listing_data_source</dep>
+        </deps>
+    </settings>
+    <dataSource name="magetips_odoo_order_line_mapping_listing_data_source" component="Magento_Ui/js/grid/provider">
+        <settings>
+            <storageConfig>
+                <param name="indexField" xsi:type="string">row_id</param>
+            </storageConfig>
+            <updateUrl path="mui/index/render"/>
+        </settings>
+        <aclResource>MageTips_Odoo::mapping</aclResource>
+        <dataProvider class="MageTips\Odoo\Ui\DataProvider\OrderLineMappingDataProvider" name="magetips_odoo_order_line_mapping_listing_data_source">
+            <settings>
+                <requestFieldName>row_id</requestFieldName>
+                <primaryFieldName>row_id</primaryFieldName>
+            </settings>
+        </dataProvider>
+    </dataSource>
+    <listingToolbar name="listing_top">
+        <settings>
+            <sticky>true</sticky>
+        </settings>
+        <bookmark name="bookmarks"/>
+        <columnsControls name="columns_controls"/>
+        <filters name="listing_filters"/>
+        <paging name="listing_paging"/>
+    </listingToolbar>
+    <columns name="magetips_odoo_mapping_columns">
+        <column name="odoo_field">
+            <settings>
+                <filter>text</filter>
+                <label translate="true">Odoo field</label>
+            </settings>
+        </column>
+        <column name="magento_source">
+            <settings>
+                <filter>text</filter>
+                <label translate="true">Magento source</label>
+            </settings>
+        </column>
+        <column name="source_type" component="Magento_Ui/js/grid/columns/select">
+            <settings>
+                <options class="MageTips\Odoo\Ui\Component\Listing\Options\SourceType"/>
+                <filter>select</filter>
+                <dataType>select</dataType>
+                <label translate="true">Source type</label>
+            </settings>
+        </column>
+        <column name="conversion" component="Magento_Ui/js/grid/columns/select">
+            <settings>
+                <options class="MageTips\Odoo\Ui\Component\Listing\Options\SendAs"/>
+                <filter>select</filter>
+                <dataType>select</dataType>
+                <label translate="true">Send as</label>
+            </settings>
+        </column>
+        <column name="default_value">
+            <settings>
+                <filter>text</filter>
+                <label translate="true">Fixed or fallback value</label>
+            </settings>
+        </column>
+        <column name="is_required" component="Magento_Ui/js/grid/columns/select">
+            <settings>
+                <options class="Magento\Config\Model\Config\Source\Yesno"/>
+                <filter>select</filter>
+                <dataType>select</dataType>
+                <label translate="true">Required</label>
+            </settings>
+        </column>
+        <column name="send_on" component="Magento_Ui/js/grid/columns/select">
+            <settings>
+                <options class="MageTips\Odoo\Ui\Component\Listing\Options\SendOn"/>
+                <filter>select</filter>
+                <dataType>select</dataType>
+                <label translate="true">Send</label>
+            </settings>
+        </column>
+        <column name="is_active" component="Magento_Ui/js/grid/columns/select">
+            <settings>
+                <options class="Magento\Config\Model\Config\Source\Yesno"/>
+                <filter>select</filter>
+                <dataType>select</dataType>
+                <label translate="true">Active</label>
+            </settings>
+        </column>
+        <column name="level" component="Magento_Ui/js/grid/columns/select">
+            <settings>
+                <options class="MageTips\Odoo\Ui\Component\Listing\Options\Level"/>
+                <filter>select</filter>
+                <dataType>select</dataType>
+                <label translate="true">Level</label>
+            </settings>
+        </column>
+        <actionsColumn name="actions" class="MageTips\Odoo\Ui\Component\Listing\Column\MappingActions">
+            <settings>
+                <indexField>row_id</indexField>
+            </settings>
+        </actionsColumn>
+    </columns>
+</listing>

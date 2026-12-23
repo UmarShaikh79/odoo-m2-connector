@@ -1,0 +1,36 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * MageTips_Odoo Module
+ *
+ * Copyright © 2026 Muhammad Umar. All rights reserved.
+ * Licensed under the Open Software License (OSL 3.0).
+ *
+ * @category  MageTips
+ * @package   MageTips_Odoo
+ * @author    Muhammad Umar <umarshiekh619@gmail.com>
+ * @license   https://opensource.org/licenses/OSL-3.0 Open Software License 3.0
+ */
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Store:etc/config.xsd">
+    <default>
+        <magetips_odoo>
+            <general>
+                <product_export>0</product_export>
+                <enabled>0</enabled>
+                <stock_direction>off</stock_direction>
+                <shipment_import>0</shipment_import>
+                <version>19</version>
+                <source_code>default</source_code>
+                <shipping_sku>SHIPPING</shipping_sku>
+                <discount_sku>DISCOUNT</discount_sku>
+                <retry_delays>60,300,900,3600</retry_delays>
+                <debug>0</debug>
+            </general>
+            <payload>
+                <store>1</store>
+                <retention_days>30</retention_days>
+            </payload>
+        </magetips_odoo>
+    </default>
+</config>
