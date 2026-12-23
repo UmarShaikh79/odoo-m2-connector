@@ -22,34 +22,98 @@ Queue-based connector between Magento 2 and Odoo 17, 18, 19 and 20.
 - Orders left `processing` by a crashed consumer are picked up again after 10 minutes.
 - A pending order is published again only after 30 minutes without progress, so a busy queue is not filled with
   duplicates.
-- Dead orders can be replayed from **Sales → Odoo Export Log** or with `magetips:odoo:requeue --replay=<order number>`.
+- Dead orders can be replayed from **Sales → Operations → Odoo Export Log** or with `magetips:odoo:requeue --replay=<order number>`.
 
-After a shipment from Odoo, the shipped products' quantities are read from Odoo again, so they are not subtracted twice.
+With stock direction **Odoo to Magento**, the quantities of shipped products are read from Odoo again after a shipment, so
+they are not subtracted twice.
+
+## Requirements
+
+- Magento 2.4 (tested on 2.4.9) with Multi Source Inventory, which is on by default.
+- RabbitMQ, configured as the `amqp` queue connection in `app/etc/env.php`.
+- Magento cron running.
+- Odoo 17, 18, 19 or 20 (tested on Community) with the **Sales** and **Inventory** apps, and **Invoicing** if you
+  send payments.
 
 ## Install
-
-Tested on Magento 2.4.9 with Odoo 17 to 20. Needs RabbitMQ.
 
 ```bash
 composer require magetips/module-odoo
 bin/magento module:enable MageTips_Odoo
 bin/magento setup:upgrade
+bin/magento cache:flush
+```
+
+In production mode also run:
+
+```bash
+bin/magento setup:di:compile
+bin/magento setup:static-content:deploy -f
+```
+
+Without Composer, copy the module to `app/code/MageTips/Odoo` and run the same commands, starting at `module:enable`.
+
+### Queue consumers
+
+Magento cron starts consumers by itself unless `cron_consumers_runner` in `env.php` switches that off. To run them
+yourself, keep each one running with Supervisor or a similar tool:
+
+```bash
 bin/magento queue:consumers:start magetips.odoo.order.export
 bin/magento queue:consumers:start magetips.odoo.product.export
 bin/magento queue:consumers:start magetips.odoo.inbound.stock
 bin/magento queue:consumers:start magetips.odoo.inbound.shipment
 ```
 
-Magento cron must be running: it republishes due orders and polls Odoo every minute.
+## Prepare Odoo
+
+1. Create a user for the connector. Do not use a person's account.
+2. Give that user the rights for what you switch on:
+
+   | Feature | Right in Odoo |
+   |---|---|
+   | Orders, customers, cancellations | Sales / User |
+   | Creating the `Magento <currency>` and price pricelists | Sales / Administrator |
+   | Products | Right to create products (on 19: Products / Create) |
+   | Payments | Invoicing |
+   | Stock and shipments | Inventory / User |
+
+3. Signed in as that user, create an API key under **Account Security** in the profile.
+4. Create two service products with the internal reference `SHIPPING` and `DISCOUNT`.
+5. Check that there is a **tax-excluded** sales tax for every tax percent your shop uses.
+6. Switch on every currency your shop sells in.
 
 ## Configure
 
-**Stores → Configuration → MageTips → Odoo Connector**: enable, URL (use HTTPS), Odoo version, database, API key (stored encrypted),
-retry delays. Stock sync, shipment import and product export are **off by default**.
+Go to **Stores → Configuration → MageTips → Odoo Connector**.
 
-**Order statuses to export** decides when an order is sent. Select none to send every order as soon as it is placed.
-If you select statuses, for example `processing`, an order is sent the first time it reaches one of them, either at
-placement or later (payment, invoice). Editing an order without changing its status does not send it.
+1. **Odoo version**: the version of your server. It is not detected.
+2. **Odoo URI**: for example `https://erp.example.com`, without a trailing slash. Use HTTPS.
+3. **Odoo database** and **Odoo API key** (stored encrypted). For Odoo 17 and 18 also **Odoo login**.
+4. **Enable order export to Odoo**. Product and stock export need this switch too.
+5. Choose what else to use. All of these are off until you set them:
+
+   | Setting | What it does |
+   |---|---|
+   | Order statuses to export | Empty: every order when it is placed |
+   | Payments to create in Odoo | Payment method and Odoo journal code, see [Payments](#payments) |
+   | Send products to Odoo | See [Products and prices](#products-and-prices) |
+   | Stock direction | See [Stock and shipments](#stock-and-shipments) |
+   | Import shipments from Odoo | Works without the order export switch, like stock import |
+
+6. Save, then `bin/magento cache:flush`.
+
+**Order statuses to export**: if you select statuses, for example `processing`, an order is sent the first time it
+reaches one of them, either at placement or later (payment, invoice). Editing an order without changing its status does
+not send it.
+
+## Check that it works
+
+1. Place a test order.
+2. **Sales → Operations → Odoo Export Log** shows it as `success` with the Odoo order ID. `bin/magento
+   magetips:odoo:status` gives the same overview in the terminal.
+3. If it stays `pending`, the consumer or cron is not running. If it is `retry` or `dead`, the log row and
+   `var/log/magetips_odoo.log` say why.
 
 ## Odoo versions
 
@@ -63,11 +127,9 @@ Set **Odoo version** to match the server. It is not detected.
 ## Prices, tax and totals
 
 Lines are sent without tax: one per product, one for shipping, one negative line per tax rate for discounts.
-In Odoo you need:
-
-- service products with internal reference `SHIPPING` and `DISCOUNT` (both names are configurable);
-- a **tax-excluded** sales tax for every tax percent you use (or set the tax mapping);
-- the order currency switched on (see [Currency](#currency)).
+Every product of an order must exist in Odoo with the same SKU as internal reference, as must the `SHIPPING` and
+`DISCOUNT` products (both names are configurable). The Odoo tax is found by its percent; to choose it yourself, fill
+**Tax mapping** as `percent:Odoo tax ID`, for example `19:5,7:6`.
 
 After creating the order the totals are compared. A difference above 0.05 is shown as a warning in the export log.
 
@@ -163,13 +225,15 @@ customer data, so it has its own permission.
 
 ## Stored payloads
 
-*Sales > Operations > Odoo Payloads* shows what was sent to Odoo (orders, cancellations) and what came back
-(stock, shipments), with personal data masked. Payloads older than 30 days are deleted every night
+*Sales > Operations > Odoo Payloads* shows what was sent to Odoo (orders, cancellations, payments, products,
+prices, stock) and what came back (stock, shipments), with personal data masked. Payloads older than 30 days are deleted every night
 (`Stores > Configuration > MageTips > Odoo Connector > Stored payloads`), or at once with
 `bin/magento magetips:odoo:cleanup`. Order and import log entries are kept: the connector needs them
 to recognise orders and changes it already handled.
 
 ## Tests
+
+The paths below are for a copy in `app/code`. After a Composer install, use `vendor/magetips/module-odoo` instead.
 
 Unit tests, from the Magento root:
 
@@ -204,7 +268,7 @@ Odoo is replaced by a fake in these tests, so no Odoo server is needed.
 
 ## Commands
 
-`magetips:odoo:status`, `magetips:odoo:mapping:fields order|customer`, `magetips:odoo:cleanup`, `magetips:odoo:requeue`, `magetips:odoo:inbound:poll`, `magetips:odoo:inbound:requeue`, `magetips:odoo:product:export`, `magetips:odoo:stock:export`
+`magetips:odoo:status`, `magetips:odoo:mapping:fields <entity>` (order, customer, billing_address, shipping_address, order_line, product), `magetips:odoo:cleanup`, `magetips:odoo:requeue`, `magetips:odoo:inbound:poll`, `magetips:odoo:inbound:requeue`, `magetips:odoo:product:export`, `magetips:odoo:stock:export`
 
 ## Logging
 
