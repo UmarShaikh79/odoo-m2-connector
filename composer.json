@@ -3,6 +3,12 @@
     "description": "Queue-based Magento 2 connector for Odoo 17 to 20: orders, customers, payments, products, prices, stock and shipments.",
     "type": "magento2-module",
     "license": "OSL-3.0",
+    "homepage": "https://github.com/UmarShaikh79/odoo-m2-connector",
+    "support": {
+        "issues": "https://github.com/UmarShaikh79/odoo-m2-connector/issues",
+        "source": "https://github.com/UmarShaikh79/odoo-m2-connector",
+        "security": "https://github.com/UmarShaikh79/odoo-m2-connector/security/policy"
+    },
     "authors": [
         {
             "name": "Muhammad Umar",
