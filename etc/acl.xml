@@ -27,6 +27,7 @@
                     <resource id="Magento_Sales::sales_operation">
                         <resource id="MageTips_Odoo::log" title="Odoo Export Log" translate="title" sortOrder="90">
                             <resource id="MageTips_Odoo::log_replay" title="Replay failed Odoo exports" translate="title" sortOrder="10"/>
+                            <resource id="MageTips_Odoo::status_review" title="Review Odoo changes" translate="title" sortOrder="20"/>
                         </resource>
                         <resource id="MageTips_Odoo::payload" title="Odoo Payloads" translate="title" sortOrder="91"/>
                         <resource id="MageTips_Odoo::mapping" title="Odoo Field Mapping" translate="title" sortOrder="92">

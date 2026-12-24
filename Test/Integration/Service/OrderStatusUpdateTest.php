@@ -13,6 +13,9 @@
 
 declare(strict_types=1);
 
+// The config fixtures hold JSON and cannot be split over lines.
+// phpcs:disable Generic.Files.LineLength
+
 namespace MageTips\Odoo\Test\Integration\Service;
 
 use Magento\Framework\App\ResourceConnection;
@@ -21,6 +24,9 @@ use Magento\Sales\Api\OrderRepositoryInterface;
 use MageTips\Odoo\Service\Import\OrderSync\ApplyChangeService;
 use MageTips\Odoo\Service\Import\OrderSync\FindChangedOrdersService;
 use MageTips\Odoo\Service\Import\OrderSync\SyncOrderStatusService;
+use MageTips\Odoo\Service\Review\ApproveChangeService;
+use MageTips\Odoo\Service\Review\CheckAgainService;
+use MageTips\Odoo\Service\Review\DismissChangeService;
 use MageTips\Odoo\Test\Integration\AbstractOdooTestCase;
 
 /**
@@ -80,6 +86,74 @@ class OrderStatusUpdateTest extends AbstractOdooTestCase
         $this->assertSame('hold', $row['result']);
         $this->assertSame('waiting', $row['apply_state']);
         $this->assertSame('processing', $this->loadOrder('100000001')->getStatus());
+    }
+
+    /**
+     * @magentoDbIsolation enabled
+     * @magentoConfigFixture default/magetips_odoo/order_sync/enabled 1
+     * @magentoConfigFixture current_store magetips_odoo/order_sync/rules {"a":{"situation":"confirmed","action":"update","status":"complete","comment":"1","notify":"1"}}
+     * @magentoDataFixture Magento/Sales/_files/order.php
+     */
+    public function testApprovedChangeAddsTheCommentAndStaysApproved(): void
+    {
+        $this->prepare();
+        $sync = $this->objectManager->create(SyncOrderStatusService::class);
+        $sync->execute();
+        $id = (int)$this->row()['entity_id'];
+
+        $this->objectManager->create(ApproveChangeService::class)->execute($id, 'jane');
+        $sync->execute();
+        $this->objectManager->create(ApplyChangeService::class)->execute($id);
+
+        $row = $this->row();
+        $this->assertSame(['approved', 'done', 'jane'], [$row['result'], $row['apply_state'], $row['reviewed_by']]);
+        $this->assertSame('processing', $this->loadOrder('100000001')->getStatus());
+        $this->assertSame(1, $this->countOdooComments());
+    }
+
+    /**
+     * @magentoDbIsolation enabled
+     * @magentoConfigFixture default/magetips_odoo/order_sync/enabled 1
+     * @magentoConfigFixture current_store magetips_odoo/order_sync/rules {"a":{"situation":"confirmed","action":"update","status":"","comment":"1","notify":"0"}}
+     * @magentoDataFixture Magento/Sales/_files/order.php
+     */
+    public function testCheckAgainQueuesAChangeWhoseCauseWasFixed(): void
+    {
+        $this->prepare();
+        $orders = $this->objectManager->get(OrderRepositoryInterface::class);
+        $order = $this->loadOrder('100000001');
+        $order->hold();
+        $orders->save($order);
+        $this->objectManager->create(SyncOrderStatusService::class)->execute();
+        $this->assertSame('hold', $this->row()['result']);
+        $order = $this->loadOrder('100000001');
+        $order->unhold();
+        $orders->save($order);
+
+        $checked = $this->objectManager->create(CheckAgainService::class)->execute([(int)$this->row()['entity_id']]);
+
+        $this->assertSame(1, $checked);
+        $this->assertSame('queued', $this->row()['apply_state']);
+    }
+
+    /**
+     * @magentoDbIsolation enabled
+     * @magentoConfigFixture default/magetips_odoo/order_sync/enabled 1
+     * @magentoConfigFixture current_store magetips_odoo/order_sync/rules {"a":{"situation":"confirmed","action":"update","status":"complete","comment":"1","notify":"0"}}
+     * @magentoDataFixture Magento/Sales/_files/order.php
+     */
+    public function testDismissedChangeStaysDismissed(): void
+    {
+        $this->prepare();
+        $sync = $this->objectManager->create(SyncOrderStatusService::class);
+        $sync->execute();
+
+        $this->objectManager->create(DismissChangeService::class)->execute((int)$this->row()['entity_id'], 'jane');
+        $sync->execute();
+
+        $this->assertSame('dismissed', $this->row()['result']);
+        $this->assertNull($this->row()['apply_state']);
+        $this->assertSame(0, $this->countOdooComments());
     }
 
     private function prepare(): void

@@ -17,13 +17,11 @@ namespace MageTips\Odoo\Service\Import\OrderSync;
 
 use MageTips\Odoo\Model\ResourceModel\StatusChangeResource;
 use MageTips\Odoo\Service\Import\OrderSync\WriteOrderUpdateService;
-use MageTips\Odoo\Service\Message\MessageFormatter;
 use MageTips\Odoo\System\Config\Source\ApplyState;
 use MageTips\Odoo\System\Config\Source\SyncAction;
 use MageTips\Odoo\System\Config\Source\SyncResult;
 use MageTips\Odoo\System\OrderSyncConfig;
 use MageTips\Odoo\Validator\OrderSync\ApplyChangeValidator;
-use Magento\Framework\Phrase;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -50,8 +48,8 @@ class ApplyChangeService
     /** @var \MageTips\Odoo\Service\Import\OrderSync\WriteOrderUpdateService */
     private $writeUpdate;
 
-    /** @var \MageTips\Odoo\Service\Message\MessageFormatter */
-    private $formatter;
+    /** @var \MageTips\Odoo\Service\Import\OrderSync\HoldChangeService */
+    private $holdChange;
 
     /** @var \Psr\Log\LoggerInterface */
     private $logger;
@@ -62,7 +60,7 @@ class ApplyChangeService
      * @param \MageTips\Odoo\Service\Import\OrderSync\LoadOrderService $loadOrder
      * @param \MageTips\Odoo\Validator\OrderSync\ApplyChangeValidator $applyValidator
      * @param \MageTips\Odoo\Service\Import\OrderSync\WriteOrderUpdateService $writeUpdate
-     * @param \MageTips\Odoo\Service\Message\MessageFormatter $formatter
+     * @param \MageTips\Odoo\Service\Import\OrderSync\HoldChangeService $holdChange
      * @param \Psr\Log\LoggerInterface $logger
      */
     public function __construct(
@@ -71,7 +69,7 @@ class ApplyChangeService
         LoadOrderService $loadOrder,
         ApplyChangeValidator $applyValidator,
         WriteOrderUpdateService $writeUpdate,
-        MessageFormatter $formatter,
+        HoldChangeService $holdChange,
         LoggerInterface $logger
     ) {
         $this->config = $config;
@@ -79,7 +77,7 @@ class ApplyChangeService
         $this->loadOrder = $loadOrder;
         $this->applyValidator = $applyValidator;
         $this->writeUpdate = $writeUpdate;
-        $this->formatter = $formatter;
+        $this->holdChange = $holdChange;
         $this->logger = $logger;
     }
 
@@ -126,30 +124,55 @@ class ApplyChangeService
 
         // A consumer that keeps dying on this row never reaches the failure below.
         if ((int)$row['attempts'] > self::MAX_ATTEMPTS) {
-            $this->hold($id, ApplyState::FAILED, __('The order could not be updated: %1', __('it stopped every time')));
+            $reason = __('The order could not be updated: %1', __('it stopped every time'));
+            $this->holdChange->execute($id, ApplyState::FAILED, $reason);
             return;
         }
 
         $order = $this->loadOrder->execute((int)$row['order_id']);
         $rule = $this->config->getRule((string)$row['situation'], (int)$order->getStoreId());
+        $approvedBy = $row['result'] === SyncResult::APPROVED ? (string)$row['reviewed_by'] : '';
         // The rule was changed after the change was queued.
         if ($rule->getAction() !== SyncAction::UPDATE) {
-            $this->resource->updateById($id, ['apply_state' => null]);
+            $this->drop($id, $approvedBy);
             return;
         }
 
         $status = (string)$row['target_status'];
+        // An approved change still adds its comment when the status does not fit the order.
+        if ($approvedBy !== '' && $this->applyValidator->validate($order, $status)) {
+            $status = '';
+        }
+
         $problem = $this->applyValidator->validate($order, $status);
         if ($problem) {
-            $this->hold($id, ApplyState::WAITING, $problem);
+            $this->holdChange->execute($id, ApplyState::WAITING, $problem);
             return;
         }
 
-        $this->writeUpdate->execute($order, (string)$row['situation'], $status, $rule);
+        $this->writeUpdate->execute($order, (string)$row['situation'], $status, $rule, $approvedBy);
         $this->resource->updateById($id, [
             'apply_state' => ApplyState::DONE,
             'applied_at' => new \Zend_Db_Expr('CURRENT_TIMESTAMP'),
         ]);
+    }
+
+    /**
+     * Stop writing a change whose rule no longer asks for it.
+     *
+     * @param int $id
+     * @param string $approvedBy
+     * @return void
+     */
+    private function drop(int $id, string $approvedBy): void
+    {
+        $values = ['apply_state' => null];
+        // An approval that writes nothing leaves the change open.
+        if ($approvedBy !== '') {
+            $values += ['result' => SyncResult::HOLD, 'reviewed_by' => null, 'reviewed_at' => null];
+        }
+
+        $this->resource->updateById($id, $values);
     }
 
     /**
@@ -167,23 +190,7 @@ class ApplyChangeService
             return;
         }
 
-        $this->hold($id, ApplyState::FAILED, __('The order could not be updated: %1', $error->getMessage()));
-    }
-
-    /**
-     * List the row as held for review.
-     *
-     * @param int $id
-     * @param string $applyState
-     * @param Phrase $reason
-     * @return void
-     */
-    private function hold(int $id, string $applyState, Phrase $reason): void
-    {
-        $this->resource->updateById($id, [
-            'apply_state' => $applyState,
-            'result' => SyncResult::HOLD,
-            'reason' => $this->formatter->encode($reason),
-        ]);
+        $reason = __('The order could not be updated: %1', $error->getMessage());
+        $this->holdChange->execute($id, ApplyState::FAILED, $reason);
     }
 }

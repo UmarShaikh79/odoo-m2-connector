@@ -118,6 +118,38 @@
             <argument name="applyChange" xsi:type="object">MageTips\Odoo\Service\Import\OrderSync\ApplyChangeService\Proxy</argument>
         </arguments>
     </type>
+    <type name="MageTips\Odoo\Controller\Adminhtml\StatusChange\Approve">
+        <arguments>
+            <argument name="logger" xsi:type="object">MageTips\Odoo\Logger\Logger</argument>
+        </arguments>
+    </type>
+    <type name="MageTips\Odoo\Controller\Adminhtml\StatusChange\Dismiss">
+        <arguments>
+            <argument name="logger" xsi:type="object">MageTips\Odoo\Logger\Logger</argument>
+        </arguments>
+    </type>
+    <type name="MageTips\Odoo\Controller\Adminhtml\StatusChange\CheckAgain">
+        <arguments>
+            <argument name="logger" xsi:type="object">MageTips\Odoo\Logger\Logger</argument>
+        </arguments>
+    </type>
+    <type name="MageTips\Odoo\Controller\Adminhtml\StatusChange\MassDismiss">
+        <arguments>
+            <argument name="logger" xsi:type="object">MageTips\Odoo\Logger\Logger</argument>
+            <argument name="collection" xsi:type="object">MageTips\Odoo\Model\ResourceModel\StatusChangeGridCollection</argument>
+        </arguments>
+    </type>
+    <type name="MageTips\Odoo\Controller\Adminhtml\StatusChange\MassCheckAgain">
+        <arguments>
+            <argument name="logger" xsi:type="object">MageTips\Odoo\Logger\Logger</argument>
+            <argument name="collection" xsi:type="object">MageTips\Odoo\Model\ResourceModel\StatusChangeGridCollection</argument>
+        </arguments>
+    </type>
+    <type name="MageTips\Odoo\Service\Review\CheckAgainService">
+        <arguments>
+            <argument name="logger" xsi:type="object">MageTips\Odoo\Logger\Logger</argument>
+        </arguments>
+    </type>
     <virtualType name="MageTips\Odoo\Model\ResourceModel\StatusChangeGridCollection" type="Magento\Framework\View\Element\UiComponent\DataProvider\SearchResult">
         <arguments>
             <argument name="mainTable" xsi:type="string">magetips_odoo_status_change</argument>

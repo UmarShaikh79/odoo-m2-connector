@@ -158,7 +158,9 @@
             "target_status": true,
             "apply_state": true,
             "attempts": true,
-            "applied_at": true
+            "applied_at": true,
+            "reviewed_by": true,
+            "reviewed_at": true
         },
         "constraint": {
             "PRIMARY": true,

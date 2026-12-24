@@ -28,6 +28,8 @@ class SyncResult implements OptionSourceInterface
     public const IGNORE = 'ignore';
     public const TOLERATE = 'tolerate';
     public const HOLD = 'hold';
+    public const APPROVED = 'approved';
+    public const DISMISSED = 'dismissed';
 
     /**
      * @inheritdoc
@@ -39,6 +41,8 @@ class SyncResult implements OptionSourceInterface
             ['value' => self::IGNORE, 'label' => __('Nothing to do')],
             ['value' => self::TOLERATE, 'label' => __('Would apply, small difference')],
             ['value' => self::HOLD, 'label' => __('Held for review')],
+            ['value' => self::APPROVED, 'label' => __('Approved')],
+            ['value' => self::DISMISSED, 'label' => __('Dismissed')],
         ];
     }
 }

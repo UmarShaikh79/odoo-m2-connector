@@ -143,6 +143,8 @@
         <column xsi:type="varchar" name="apply_state" nullable="true" length="16" comment="waiting|queued|processing|done|failed"/>
         <column xsi:type="smallint" name="attempts" unsigned="true" nullable="false" default="0" comment="Write attempts"/>
         <column xsi:type="timestamp" name="applied_at" nullable="true" comment="Written to the order"/>
+        <column xsi:type="varchar" name="reviewed_by" nullable="true" length="64" comment="Admin who approved or dismissed"/>
+        <column xsi:type="timestamp" name="reviewed_at" nullable="true" comment="Approved or dismissed at"/>
         <column xsi:type="timestamp" name="created_at" nullable="false" default="CURRENT_TIMESTAMP" on_update="false" comment="Created"/>
         <column xsi:type="timestamp" name="updated_at" nullable="false" default="CURRENT_TIMESTAMP" on_update="true" comment="Updated"/>
         <constraint xsi:type="primary" referenceId="PRIMARY"><column name="entity_id"/></constraint>

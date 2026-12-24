@@ -2,6 +2,14 @@
 
 This project follows [Semantic Versioning](https://semver.org). Before 1.0.0, a minor release may change behaviour.
 
+## 0.8.0 - 2026-12-24
+
+Run `setup:upgrade` after updating: the status change table gets two columns.
+
+### Added
+
+- Held order changes can be checked again, approved or dismissed, with a new permission, "Review Odoo changes".
+
 ## 0.7.0 - 2026-12-24
 
 Run `setup:upgrade` after updating: the status change table gets new columns. There is a new consumer,

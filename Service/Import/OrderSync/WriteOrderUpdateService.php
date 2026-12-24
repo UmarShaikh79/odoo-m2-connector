@@ -74,14 +74,22 @@ class WriteOrderUpdateService
      * @param string $situation
      * @param string $status Empty to keep the status
      * @param StatusRule $rule
+     * @param string $approvedBy The admin who approved a held change, empty if none
      * @return void
      */
-    public function execute(Order $order, string $situation, string $status, StatusRule $rule): void
-    {
-        $notify = (bool)$rule->getNotify();
+    public function execute(
+        Order $order,
+        string $situation,
+        string $status,
+        StatusRule $rule,
+        string $approvedBy = ''
+    ): void {
+        // A held change is a conflict, so approving one never emails the customer.
+        $notify = $approvedBy === '' && $rule->getNotify();
         $comment = '';
-        if ($rule->getComment()) {
-            $comment = $this->getComment($order, $situation, $notify);
+        // The comment is also the record of who approved.
+        if ($rule->getComment() || $approvedBy !== '') {
+            $comment = $this->getComment($order, $situation, $notify, $approvedBy);
             $history = $order->addCommentToStatusHistory($comment, $status ?: false, $notify);
             $history->setIsCustomerNotified($notify);
         } elseif ($status !== '') {
@@ -109,9 +117,10 @@ class WriteOrderUpdateService
      * @param Order $order
      * @param string $situation
      * @param bool $forCustomer
+     * @param string $approvedBy
      * @return string
      */
-    private function getComment(Order $order, string $situation, bool $forCustomer): string
+    private function getComment(Order $order, string $situation, bool $forCustomer, string $approvedBy): string
     {
         $this->emulation->startEnvironmentEmulation((int)$order->getStoreId(), Area::AREA_FRONTEND, true);
         try {
@@ -121,7 +130,12 @@ class WriteOrderUpdateService
 
             $labels = array_column($this->situations->toOptionArray(), 'label', 'value');
 
-            return (string)__('Odoo: %1', $labels[$situation] ?? $situation);
+            $label = $labels[$situation] ?? $situation;
+            if ($approvedBy !== '') {
+                return (string)__('Odoo: %1 (approved by %2)', $label, $approvedBy);
+            }
+
+            return (string)__('Odoo: %1', $label);
         } finally {
             $this->emulation->stopEnvironmentEmulation();
         }

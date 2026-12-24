@@ -17,6 +17,7 @@ namespace MageTips\Odoo\Model\ResourceModel;
 
 use Magento\Framework\Model\ResourceModel\Db\AbstractDb;
 use MageTips\Odoo\System\Config\Source\ApplyState;
+use MageTips\Odoo\System\Config\Source\SyncResult;
 
 /**
  * Table of the order changes seen in Odoo.
@@ -81,8 +82,50 @@ class StatusChangeResource extends AbstractDb
         $this->getConnection()->update($this->getMainTable(), ['target_status' => ''], [
             'order_id = ?' => $orderId,
             'situation != ?' => $situation,
-            'apply_state IN (?)' => [ApplyState::WAITING, ApplyState::QUEUED],
+            'apply_state IN (?)' => [ApplyState::WAITING, ApplyState::QUEUED, ApplyState::FAILED],
         ]);
+    }
+
+    /**
+     * Record what an admin decided about a held change.
+     *
+     * @param int $id
+     * @param string $result
+     * @param string|null $applyState
+     * @param string $user
+     * @param string[] $fromStates Only rows in one of these states; empty for any
+     * @return bool False if the row is no longer open
+     */
+    public function review(int $id, string $result, ?string $applyState, string $user, array $fromStates = []): bool
+    {
+        $values = [
+            'result' => $result,
+            'apply_state' => $applyState,
+            'attempts' => 0,
+            'reviewed_by' => $user,
+            'reviewed_at' => new \Zend_Db_Expr('CURRENT_TIMESTAMP'),
+        ];
+        $where = ['entity_id = ?' => $id, 'result = ?' => SyncResult::HOLD];
+        if ($fromStates) {
+            $where['apply_state IN (?)'] = $fromStates;
+        }
+
+        return (int)$this->getConnection()->update($this->getMainTable(), $values, $where) === 1;
+    }
+
+    /**
+     * Give a change that failed to be written another chance.
+     *
+     * @param int $id
+     * @return void
+     */
+    public function resetFailed(int $id): void
+    {
+        $this->getConnection()->update(
+            $this->getMainTable(),
+            ['apply_state' => ApplyState::WAITING, 'attempts' => 0],
+            ['entity_id = ?' => $id, 'apply_state = ?' => ApplyState::FAILED]
+        );
     }
 
     /**

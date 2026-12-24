@@ -97,13 +97,18 @@ class PlanOrderUpdateService
     }
 
     /**
-     * Is the row already written, being written, or given up?
+     * Is the row already written, being written, given up, or decided by an admin?
      *
      * @param array $existing
      * @return bool
      */
     public function isSettled(array $existing): bool
     {
+        $reviewed = [SyncResult::APPROVED, SyncResult::DISMISSED];
+        if (in_array($existing['result'] ?? null, $reviewed, true)) {
+            return true;
+        }
+
         $settled = [ApplyState::PROCESSING, ApplyState::DONE, ApplyState::FAILED];
 
         return in_array($existing['apply_state'] ?? null, $settled, true);

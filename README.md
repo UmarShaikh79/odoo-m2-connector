@@ -187,6 +187,17 @@ Add rules to decide per situation:
 - Orders on hold or closed are not updated.
 - Run the consumer `magetips.odoo.order.status`.
 
+**Held changes** have actions in the same list (permission **Review Odoo changes**):
+
+| Action | What it does |
+|---|---|
+| Check again | Reads the order from Odoo and applies the current rules, for example after you fixed the cause in Magento |
+| Approve | Only for "Update order" rules: adds the comment with your name, and the status if it fits the order state. No email |
+| Dismiss | Closes the change without touching the order |
+
+Approving never invoices, ships, cancels or refunds. A dismissed change stays dismissed; only "Order total changed" is
+listed again if the total matches and then differs once more.
+
 ## Payment methods
 
 **Add one (no code):** under **Payments to create in Odoo** press **Add payment method**, pick the Magento method and

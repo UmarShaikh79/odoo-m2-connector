@@ -17,9 +17,9 @@ namespace MageTips\Odoo\Test\Unit\Service\Import\OrderSync;
 
 use MageTips\Odoo\Model\ResourceModel\StatusChangeResource;
 use MageTips\Odoo\Service\Import\OrderSync\ApplyChangeService;
+use MageTips\Odoo\Service\Import\OrderSync\HoldChangeService;
 use MageTips\Odoo\Service\Import\OrderSync\LoadOrderService;
 use MageTips\Odoo\Service\Import\OrderSync\WriteOrderUpdateService;
-use MageTips\Odoo\Service\Message\MessageFormatter;
 use MageTips\Odoo\System\OrderSyncConfig;
 use MageTips\Odoo\Validator\OrderSync\ApplyChangeValidator;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -47,9 +47,11 @@ class ApplyChangeServiceTest extends TestCase
         $resource = $this->createMock(StatusChangeResource::class);
         $resource->method('claim')->willReturn(true);
         $resource->method('fetchById')->willReturn($row + ['increment_id' => '100']);
-        $resource->expects($this->once())->method('updateById')->with(
+        $held = $this->createMock(HoldChangeService::class);
+        $held->expects($this->exactly($state === 'failed' ? 1 : 0))->method('execute')->with(7, $state);
+        $resource->expects($this->exactly($state === 'done' ? 1 : 0))->method('updateById')->with(
             7,
-            $this->callback(fn (array $values): bool => $values['apply_state'] === $state)
+            ['apply_state' => $state]
         );
         $write = $this->createMock(WriteOrderUpdateService::class);
         $write->expects($this->never())->method('execute');
@@ -60,7 +62,7 @@ class ApplyChangeServiceTest extends TestCase
             $this->createStub(LoadOrderService::class),
             $this->createStub(ApplyChangeValidator::class),
             $write,
-            $this->createStub(MessageFormatter::class),
+            $held,
             $this->createStub(LoggerInterface::class)
         );
         $service->execute(7);

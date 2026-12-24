@@ -46,9 +46,38 @@
         <bookmark name="bookmarks"/>
         <columnsControls name="columns_controls"/>
         <filters name="listing_filters"/>
+        <massaction name="listing_massaction">
+            <action name="check_again">
+                <settings>
+                    <confirm>
+                        <title translate="true">Check again</title>
+                        <message translate="true">Read the orders of the selected held changes from Odoo?</message>
+                    </confirm>
+                    <url path="magetips_odoo/statusChange/massCheckAgain"/>
+                    <type>check_again</type>
+                    <label translate="true">Check again</label>
+                </settings>
+            </action>
+            <action name="dismiss">
+                <settings>
+                    <confirm>
+                        <title translate="true">Dismiss changes</title>
+                        <message translate="true">Close the selected held changes without touching the orders?</message>
+                    </confirm>
+                    <url path="magetips_odoo/statusChange/massDismiss"/>
+                    <type>dismiss</type>
+                    <label translate="true">Dismiss</label>
+                </settings>
+            </action>
+        </massaction>
         <paging name="listing_paging"/>
     </listingToolbar>
     <columns name="magetips_odoo_status_change_columns">
+        <selectionsColumn name="ids">
+            <settings>
+                <indexField>entity_id</indexField>
+            </settings>
+        </selectionsColumn>
         <column name="increment_id">
             <settings>
                 <filter>text</filter>
@@ -116,5 +145,23 @@
                 <sorting>desc</sorting>
             </settings>
         </column>
+        <column name="reviewed_by">
+            <settings>
+                <filter>text</filter>
+                <label translate="true">Reviewed by</label>
+            </settings>
+        </column>
+        <column name="reviewed_at" class="Magento\Ui\Component\Listing\Columns\Date" component="Magento_Ui/js/grid/columns/date">
+            <settings>
+                <filter>dateRange</filter>
+                <dataType>date</dataType>
+                <label translate="true">Reviewed</label>
+            </settings>
+        </column>
+        <actionsColumn name="actions" class="MageTips\Odoo\Ui\Component\Listing\Column\StatusChangeActions">
+            <settings>
+                <indexField>entity_id</indexField>
+            </settings>
+        </actionsColumn>
     </columns>
 </listing>
