@@ -37,7 +37,40 @@ class ShipmentImportTest extends AbstractOdooTestCase
         $result = $this->objectManager->create(PollShipmentsService::class)->execute();
 
         $this->assertSame(['published' => 1, 'unchanged' => 0], $result->__toArray());
-        $this->assertSame('100000001', $this->inboundPublisher->getPublished()[0]['order_ref']);
+        $published = $this->inboundPublisher->getPublished()[0];
+        $this->assertSame('100000001', $published['order_ref']);
+        $this->assertSame('TRACK1', $published['tracking']);
+        $this->assertSame('DHL', $published['carrier']);
+    }
+
+    public function testPollWorksWithoutTheDeliveryApp(): void
+    {
+        $this->odoo->answerFrom('delivery');
+        $this->odoo->answer('stock.picking.fields_get', []);
+
+        $this->objectManager->create(PollShipmentsService::class)->execute();
+
+        $fields = $this->odoo->getCalls('stock.picking.search_read')[0]['fields'];
+        $this->assertSame(['name', 'sale_id', 'write_date'], $fields);
+    }
+
+    #[DataFixture('Magento/Sales/_files/order.php')]
+    public function testShipmentGetsTheTrackingNumbers(): void
+    {
+        $this->ship('100000001', 2, 'TRACK1, TRACK2');
+
+        $this->assertSame(['TRACK1', 'TRACK2'], $this->trackingNumbers('100000001'));
+    }
+
+    #[DataFixture('Magento/Sales/_files/order.php')]
+    public function testLateTrackingNeverShipsAPartialDeliveryAgain(): void
+    {
+        $this->ship('100000001', 1);
+        $this->ship('100000001', 1, 'TRACK1', '2026-01-03 10:00:00');
+        $this->ship('100000001', 1, 'TRACK1', '2026-01-04 10:00:00');
+
+        $this->assertCount(1, $this->loadOrder('100000001')->getShipmentsCollection());
+        $this->assertSame(['TRACK1'], $this->trackingNumbers('100000001'));
     }
 
     #[DataFixture('Magento/Sales/_files/order.php')]
@@ -57,17 +90,35 @@ class ShipmentImportTest extends AbstractOdooTestCase
         $this->assertSame(InboundLogInterface::SKIPPED, $this->shipmentResult()->getStatus());
     }
 
-    private function ship(string $incrementId): void
-    {
+    private function ship(
+        string $incrementId,
+        int $quantity = 2,
+        string $tracking = '',
+        string $writeDate = '2026-01-02 10:00:00'
+    ): void {
         $message = [
             'picking' => 'WH/OUT/1',
             'order_ref' => $incrementId,
-            'write_date' => '2026-01-02 10:00:00',
-            'items' => [['sku' => 'simple', 'qty' => 2]],
+            'write_date' => $writeDate,
+            'items' => [['sku' => 'simple', 'qty' => $quantity]],
+            'tracking' => $tracking,
+            'carrier' => 'DHL',
         ];
         $change = $this->objectManager->create(ShipmentChangeMapper::class)->map($message);
 
         $this->objectManager->create(CreateShipmentService::class)->execute($change, (string)json_encode($message));
+    }
+
+    private function trackingNumbers(string $incrementId): array
+    {
+        $numbers = [];
+        foreach ($this->loadOrder($incrementId)->getTracksCollection() as $track) {
+            $numbers[] = $track->getTrackNumber();
+        }
+
+        sort($numbers);
+
+        return $numbers;
     }
 
     private function shipmentResult(): InboundLogInterface

@@ -24,6 +24,7 @@ use Magento\Sales\Api\ShipOrderInterface;
 use MageTips\Odoo\Api\Data\InboundLogInterface;
 use MageTips\Odoo\Data\Import\ShipmentChange;
 use MageTips\Odoo\Mapper\Shipment\ShipmentItemsMapper;
+use MageTips\Odoo\Mapper\Shipment\TrackingMapper;
 use MageTips\Odoo\Service\Import\InboundResultService;
 use MageTips\Odoo\Service\Import\Inventory\RefreshStockService;
 use MageTips\Odoo\Service\Message\MessageFormatter;
@@ -69,6 +70,12 @@ class CreateShipmentService
     /** @var \MageTips\Odoo\Service\Message\MessageFormatter */
     private $formatter;
 
+    /** @var \MageTips\Odoo\Service\Import\Shipment\UpdateShippedDeliveryService */
+    private $updateShipped;
+
+    /** @var \MageTips\Odoo\Mapper\Shipment\TrackingMapper */
+    private $trackingMapper;
+
     /** @var \Psr\Log\LoggerInterface */
     private $logger;
 
@@ -83,6 +90,8 @@ class CreateShipmentService
      * @param ShipmentCommentCreationInterfaceFactory $commentFactory
      * @param RefreshStockService $refreshStock
      * @param MessageFormatter $formatter
+     * @param UpdateShippedDeliveryService $updateShipped
+     * @param TrackingMapper $trackingMapper
      * @param LoggerInterface $logger
      */
     public function __construct(
@@ -96,6 +105,8 @@ class CreateShipmentService
         ShipmentCommentCreationInterfaceFactory $commentFactory,
         RefreshStockService $refreshStock,
         MessageFormatter $formatter,
+        UpdateShippedDeliveryService $updateShipped,
+        TrackingMapper $trackingMapper,
         LoggerInterface $logger
     ) {
         $this->results = $results;
@@ -108,6 +119,8 @@ class CreateShipmentService
         $this->commentFactory = $commentFactory;
         $this->refreshStock = $refreshStock;
         $this->formatter = $formatter;
+        $this->updateShipped = $updateShipped;
+        $this->trackingMapper = $trackingMapper;
         $this->logger = $logger;
     }
 
@@ -151,6 +164,10 @@ class CreateShipmentService
      */
     private function apply(ShipmentChange $change): void
     {
+        if ($this->updateShipped->execute($change)) {
+            return;
+        }
+
         $order = $this->findOrder($change->getOrderReference());
         if (!$order) {
             $this->skip($change, __('Order %1 is not in Magento (other sales channel)', $change->getOrderReference()));
@@ -166,7 +183,9 @@ class CreateShipmentService
         $comment = $this->commentFactory->create()
             ->setComment((string)__('Shipped from Odoo delivery %1', $change->getPicking()))
             ->setIsVisibleOnFront(false);
-        $shipmentId = $this->shipOrder->execute((int)$order->getEntityId(), $items, false, true, $comment);
+        $tracks = $this->trackingMapper->mapForNewShipment($change);
+        $orderId = (int)$order->getEntityId();
+        $shipmentId = (int)$this->shipOrder->execute($orderId, $items, false, true, $comment, $tracks);
 
         $result = $this->formatter->encode(__('Magento shipment ID %1', $shipmentId));
         $this->results->record(
@@ -174,7 +193,9 @@ class CreateShipmentService
             $change->getPicking(),
             InboundLogInterface::APPLIED,
             $change->getWriteDate(),
-            $result
+            $result,
+            null,
+            $shipmentId
         );
 
         $skus = array_map('strval', array_keys($change->getQuantities()));

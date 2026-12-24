@@ -76,6 +76,22 @@ class InboundResultService
     }
 
     /**
+     * Get what was recorded for a change before.
+     *
+     * @param string $kind
+     * @param string $ref
+     * @return InboundLogInterface|null
+     */
+    public function find(string $kind, string $ref): ?InboundLogInterface
+    {
+        try {
+            return $this->repository->getByReference($kind, $ref);
+        } catch (NoSuchEntityException) {
+            return null;
+        }
+    }
+
+    /**
      * Save the result of one change.
      *
      * @param string $kind
@@ -84,6 +100,7 @@ class InboundResultService
      * @param string|null $writeDate
      * @param string $message
      * @param string|null $payload
+     * @param int|null $shipmentId Shipment made from the change; an earlier one is kept when empty
      * @return void
      */
     public function record(
@@ -92,7 +109,8 @@ class InboundResultService
         string $status,
         ?string $writeDate,
         string $message,
-        ?string $payload = null
+        ?string $payload = null,
+        ?int $shipmentId = null
     ): void {
         try {
             $record = $this->repository->getByReference($kind, $ref);
@@ -100,6 +118,10 @@ class InboundResultService
             $record = $this->factory->create();
             $record->setKind($kind);
             $record->setRef($ref);
+        }
+
+        if ($shipmentId) {
+            $record->setShipmentId($shipmentId);
         }
 
         $record->setStatus($status);

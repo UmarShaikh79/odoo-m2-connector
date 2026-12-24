@@ -15,8 +15,13 @@ declare(strict_types=1);
 
 // What Odoo answers when it has one validated delivery.
 return [
+    'stock.picking.fields_get' => [
+        'carrier_tracking_ref' => ['type' => 'char'],
+        'carrier_id' => ['type' => 'many2one'],
+    ],
     'stock.picking.search_read' => [
-        ['id' => 3, 'name' => 'WH/OUT/1', 'sale_id' => [900, 'S900'], 'write_date' => '2026-01-02 10:00:00'],
+        ['id' => 3, 'name' => 'WH/OUT/1', 'sale_id' => [900, 'S900'], 'write_date' => '2026-01-02 10:00:00',
+            'carrier_tracking_ref' => 'TRACK1', 'carrier_id' => [4, 'DHL']],
     ],
     'sale.order.read' => [['id' => 900, 'client_order_ref' => '100000001']],
     'stock.move.search_read' => [['picking_id' => [3, 'WH'], 'product_id' => [1, 'P'], 'quantity' => 2]],

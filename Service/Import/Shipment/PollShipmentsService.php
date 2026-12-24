@@ -63,6 +63,9 @@ class PollShipmentsService
     /** @var \MageTips\Odoo\Mapper\Shipment\ShipmentMessageMapper */
     private $messageMapper;
 
+    /** @var \MageTips\Odoo\Service\Import\Shipment\GetTrackingFieldsService */
+    private $getTrackingFields;
+
     /**
      * @param OdooClient $odoo
      * @param ReadAllRecordsService $readAll
@@ -72,6 +75,7 @@ class PollShipmentsService
      * @param InboundPublisher $publisher
      * @param ShipmentMessageMapper $messageMapper
      * @param PollResultMapper $resultMapper
+     * @param GetTrackingFieldsService $getTrackingFields
      */
     public function __construct(
         OdooClient $odoo,
@@ -81,7 +85,8 @@ class PollShipmentsService
         FlagManager $flagManager,
         InboundPublisher $publisher,
         ShipmentMessageMapper $messageMapper,
-        PollResultMapper $resultMapper
+        PollResultMapper $resultMapper,
+        GetTrackingFieldsService $getTrackingFields
     ) {
         $this->odoo = $odoo;
         $this->readAll = $readAll;
@@ -91,6 +96,7 @@ class PollShipmentsService
         $this->publisher = $publisher;
         $this->messageMapper = $messageMapper;
         $this->resultMapper = $resultMapper;
+        $this->getTrackingFields = $getTrackingFields;
     }
 
     /**
@@ -102,6 +108,7 @@ class PollShipmentsService
     public function execute(int $pageSize = 200): PollResult
     {
         $cursor = $this->flagManager->getFlagData(self::CURSOR_FLAG) ?? self::EPOCH;
+        $fields = array_merge(['name', 'sale_id', 'write_date'], $this->getTrackingFields->execute());
         $pickings = $this->readAll->execute('stock.picking', [
             'domain' => [
                 ['state', '=', 'done'],
@@ -109,7 +116,7 @@ class PollShipmentsService
                 ['sale_id', '!=', false],
                 ['write_date', '>=', $cursor],
             ],
-            'fields' => ['name', 'sale_id', 'write_date'],
+            'fields' => $fields,
         ], $pageSize);
         if (empty($pickings)) {
             return $this->resultMapper->map(0, 0);

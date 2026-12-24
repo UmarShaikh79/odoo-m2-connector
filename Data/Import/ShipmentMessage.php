@@ -24,6 +24,8 @@ use Magento\Framework\Api\AbstractSimpleObject;
  */
 class ShipmentMessage extends AbstractSimpleObject
 {
+    private const TRACKING = 'tracking';
+    private const CARRIER = 'carrier';
     private const PICKING = 'picking';
     private const ORDER_REFERENCE = 'order_ref';
     private const WRITE_DATE = 'write_date';
@@ -111,5 +113,47 @@ class ShipmentMessage extends AbstractSimpleObject
     public function setItems(?array $items): void
     {
         $this->setData(self::ITEMS, $items);
+    }
+
+    /**
+     * Get the tracking reference of Odoo.
+     *
+     * @return string|null
+     */
+    public function getTracking(): ?string
+    {
+        return $this->_get(self::TRACKING);
+    }
+
+    /**
+     * Set the tracking reference of Odoo.
+     *
+     * @param string|null $tracking
+     * @return void
+     */
+    public function setTracking(?string $tracking): void
+    {
+        $this->setData(self::TRACKING, $tracking);
+    }
+
+    /**
+     * Get the carrier name.
+     *
+     * @return string|null
+     */
+    public function getCarrier(): ?string
+    {
+        return $this->_get(self::CARRIER);
+    }
+
+    /**
+     * Set the carrier name.
+     *
+     * @param string|null $carrier
+     * @return void
+     */
+    public function setCarrier(?string $carrier): void
+    {
+        $this->setData(self::CARRIER, $carrier);
     }
 }

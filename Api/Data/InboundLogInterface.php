@@ -29,6 +29,7 @@ interface InboundLogInterface
     public const STATUS = 'status';
     public const ODOO_WRITE_DATE = 'odoo_write_date';
     public const ATTEMPTS = 'attempts';
+    public const SHIPMENT_ID = 'shipment_id';
     public const MESSAGE = 'message';
     public const PAYLOAD = 'payload';
     public const CREATED_AT = 'created_at';
@@ -112,6 +113,21 @@ interface InboundLogInterface
      * @return void
      */
     public function setOdooWriteDate(?string $odooWriteDate): void;
+
+    /**
+     * Get the Magento shipment made from an Odoo delivery.
+     *
+     * @return int|null
+     */
+    public function getShipmentId(): ?int;
+
+    /**
+     * Set the Magento shipment made from an Odoo delivery.
+     *
+     * @param int|null $shipmentId
+     * @return void
+     */
+    public function setShipmentId(?int $shipmentId): void;
 
     /**
      * Get attempts.

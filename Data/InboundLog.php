@@ -118,6 +118,24 @@ class InboundLog extends AbstractSimpleObject implements InboundLogInterface
     /**
      * @inheritdoc
      */
+    public function getShipmentId(): ?int
+    {
+        $value = $this->_get(self::SHIPMENT_ID);
+
+        return $value === null ? null : (int)$value;
+    }
+
+    /**
+     * @inheritdoc
+     */
+    public function setShipmentId(?int $shipmentId): void
+    {
+        $this->setData(self::SHIPMENT_ID, $shipmentId);
+    }
+
+    /**
+     * @inheritdoc
+     */
     public function getAttempts(): ?int
     {
         $value = $this->_get(self::ATTEMPTS);

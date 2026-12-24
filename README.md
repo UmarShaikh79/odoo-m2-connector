@@ -15,7 +15,7 @@ Early version (0.x), tested with Magento 2.4.9 and Odoo 17–20 Community.
 | Credit memo | → | Draft credit note, refund payment, return receipt |
 | Products and prices | → | Products and pricelists |
 | Stock | ⇄ | On-hand quantity (you pick the direction) |
-| Shipment | ← | Validated delivery |
+| Shipment with tracking number | ← | Validated delivery |
 
 ## How it works
 
@@ -144,7 +144,7 @@ Place an order. **Sales → Operations → Odoo Export Log** should show `succes
 | Odoo version, URI, database, API key | Version is not detected. Use HTTPS. 17 and 18 also need **Odoo login** |
 | Stock direction | Off, Odoo → Magento, or Magento → Odoo |
 | Magento inventory source / Odoo stock location | What is synced. The location is for Magento → Odoo |
-| Import shipments from Odoo | Validated deliveries become Magento shipments |
+| Import shipments from Odoo | Validated deliveries become Magento shipments; tracking numbers need the Odoo **Delivery** app |
 | SKU for shipping / discount lines | Service products in Odoo |
 | Tax mapping | Optional, `percent:Odoo tax ID`, for example `19:5,7:6` |
 | Payments to create in Odoo | See [Payment methods](#payment-methods) |

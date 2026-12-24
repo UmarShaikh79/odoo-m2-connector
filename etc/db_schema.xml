@@ -36,6 +36,7 @@
         <column xsi:type="varchar" name="status" nullable="false" length="16" default="failed" comment="applied|skipped|failed"/>
         <column xsi:type="varchar" name="odoo_write_date" nullable="true" length="32" comment="Odoo write_date of the applied change"/>
         <column xsi:type="smallint" name="attempts" unsigned="true" nullable="false" default="0" comment="Attempts"/>
+        <column xsi:type="int" name="shipment_id" unsigned="true" nullable="true" comment="Magento shipment made from the delivery"/>
         <column xsi:type="text" name="message" nullable="true" comment="Result or error"/>
         <column xsi:type="text" name="payload" nullable="true" comment="Message kept for requeue when failed"/>
         <column xsi:type="timestamp" name="created_at" nullable="false" default="CURRENT_TIMESTAMP" on_update="false" comment="Created"/>

@@ -352,3 +352,6 @@
 "Nothing sent to Odoo: the order is cancelled there","Nothing sent to Odoo: the order is cancelled there"
 "Odoo order lowered for credit memo %1","Odoo order lowered for credit memo %1"
 "Credit memo %1: nothing to change in Odoo","Credit memo %1: nothing to change in Odoo"
+"Carrier","Carrier"
+"Tracking checked on Magento shipment ID %1","Tracking checked on Magento shipment ID %1"
+"This delivery was already shipped","This delivery was already shipped"

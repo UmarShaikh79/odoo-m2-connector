@@ -352,3 +352,6 @@
 "Nothing sent to Odoo: the order is cancelled there","Nichts an Odoo gesendet: Die Bestellung ist dort storniert"
 "Odoo order lowered for credit memo %1","Odoo-Bestellung für Gutschrift %1 reduziert"
 "Credit memo %1: nothing to change in Odoo","Gutschrift %1: in Odoo ist nichts zu ändern"
+"Carrier","Versanddienstleister"
+"Tracking checked on Magento shipment ID %1","Sendungsverfolgung der Magento-Lieferung %1 geprüft"
+"This delivery was already shipped","Diese Lieferung wurde bereits versendet"

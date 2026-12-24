@@ -24,6 +24,8 @@ use Magento\Framework\Api\AbstractSimpleObject;
  */
 class ShipmentChange extends AbstractSimpleObject
 {
+    private const TRACKING_NUMBERS = 'tracking_numbers';
+    private const CARRIER = 'carrier';
     private const PICKING = 'picking';
     private const ORDER_REFERENCE = 'order_ref';
     private const WRITE_DATE = 'write_date';
@@ -111,5 +113,47 @@ class ShipmentChange extends AbstractSimpleObject
     public function setQuantities(?array $quantities): void
     {
         $this->setData(self::QUANTITIES, $quantities);
+    }
+
+    /**
+     * Get the tracking numbers.
+     *
+     * @return array|null
+     */
+    public function getTrackingNumbers(): ?array
+    {
+        return $this->_get(self::TRACKING_NUMBERS);
+    }
+
+    /**
+     * Set the tracking numbers.
+     *
+     * @param array|null $trackingNumbers
+     * @return void
+     */
+    public function setTrackingNumbers(?array $trackingNumbers): void
+    {
+        $this->setData(self::TRACKING_NUMBERS, $trackingNumbers);
+    }
+
+    /**
+     * Get the carrier name.
+     *
+     * @return string|null
+     */
+    public function getCarrier(): ?string
+    {
+        return $this->_get(self::CARRIER);
+    }
+
+    /**
+     * Set the carrier name.
+     *
+     * @param string|null $carrier
+     * @return void
+     */
+    public function setCarrier(?string $carrier): void
+    {
+        $this->setData(self::CARRIER, $carrier);
     }
 }

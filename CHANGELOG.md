@@ -2,6 +2,19 @@
 
 This project follows [Semantic Versioning](https://semver.org). Before 1.0.0, a minor release may change behaviour.
 
+## 0.3.0 - 2026-12-24
+
+Run `setup:upgrade` after updating: the import log gets a new column.
+
+### Added
+
+- Carrier and tracking numbers of Odoo deliveries are added to Magento shipments, also when they are entered after
+  the delivery was validated.
+
+### Fixed
+
+- A partial delivery that was changed in Odoo after its import is no longer shipped a second time.
+
 ## 0.2.2 - 2026-12-24
 
 ### Documentation

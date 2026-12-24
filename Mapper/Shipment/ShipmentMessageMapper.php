@@ -39,6 +39,9 @@ class ShipmentMessageMapper
         $message->setOrderReference($reference);
         $message->setWriteDate((string)$picking['write_date']);
         $message->setItems($items);
+        // Odoo sends false for an empty field, and nothing at all without its delivery app.
+        $message->setTracking((string)($picking['carrier_tracking_ref'] ?? ''));
+        $message->setCarrier((string)($picking['carrier_id'][1] ?? ''));
 
         return $message;
     }
