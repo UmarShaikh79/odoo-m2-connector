@@ -2,11 +2,15 @@
 
 This project follows [Semantic Versioning](https://semver.org). Before 1.0.0, a minor release may change behaviour.
 
-## Unreleased
+## 0.2.1 - 2026-12-24
 
 ### Fixed
 
 - The customer mapping page no longer lists two address fields as built-in rows.
+
+### Documentation
+
+- Shorter README with screenshots and how to add payment methods.
 
 ## 0.2.0 - 2026-12-24
 
