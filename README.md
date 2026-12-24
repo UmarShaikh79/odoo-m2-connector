@@ -19,13 +19,54 @@ Early version (0.x), tested with Magento 2.4.9 and Odoo 17–20 Community.
 
 ## How it works
 
-```
-Order placed → queue (RabbitMQ) → consumer → Odoo API → result in the log and the order history
-                                               ↓ failed
-                        temporary: retried later   |   permanent: "dead", replay it from the admin
+```mermaid
+flowchart TD
+    A([Order, credit memo or product saved]) --> B[RabbitMQ queue]
+    B --> C[Consumer]
+    C --> D{Odoo accepts it?}
+    D -- Yes --> E([Success: logged, note on the order])
+    D -- Temporary error --> F[Retry later]
+    F --> B
+    D -- Permanent error or no retries left --> G([Dead])
+    G -- Fix the cause, then Replay --> B
+
+    H([Cron asks Odoo for changes]) --> I[RabbitMQ queue]
+    I --> J([Consumer updates Magento stock and shipments])
 ```
 
-Stock and shipments coming from Odoo are fetched by cron, then go through their own queues.
+Click a step for details:
+
+<details>
+<summary><b>1. Something is saved in Magento</b></summary>
+
+The connector writes a queue row and publishes a message. Checkout never waits for Odoo.
+</details>
+
+<details>
+<summary><b>2. A consumer sends it</b></summary>
+
+Only one consumer can claim a row. Odoo is searched first, so nothing is created twice.
+</details>
+
+<details>
+<summary><b>3. It works</b></summary>
+
+The log shows `success` with the Odoo ID. Orders also get a history note, which customers don't see.
+</details>
+
+<details>
+<summary><b>4. It fails</b></summary>
+
+- **Temporary** (network, timeout, server error, rejected key): retried after 1, 5, 15 and 60 minutes by default.
+- **Permanent** (for example an unknown SKU): marked `dead` with the reason. Fix it, then press **Replay** in the
+  export or refund log.
+</details>
+
+<details>
+<summary><b>5. Changes coming from Odoo</b></summary>
+
+With stock or shipment import on, cron asks Odoo what changed and queues each change.
+</details>
 
 ## Important records
 
