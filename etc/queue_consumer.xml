@@ -18,4 +18,5 @@
     <consumer name="magetips.odoo.inbound.shipment" queue="magetips.odoo.inbound.shipment" connection="amqp" maxMessages="200"/>
     <consumer name="magetips.odoo.product.export" queue="magetips.odoo.product.export" connection="amqp" maxMessages="200"/>
     <consumer name="magetips.odoo.adjustment.export" queue="magetips.odoo.adjustment.export" connection="amqp" maxMessages="200"/>
+    <consumer name="magetips.odoo.order.status" queue="magetips.odoo.order.status" connection="amqp" maxMessages="200"/>
 </config>

@@ -69,6 +69,8 @@ class StatusRules extends AbstractFieldArray
         $this->addColumn('situation', ['label' => __('In Odoo'), 'renderer' => $this->getColumnBlock('situation')]);
         $this->addColumn('action', ['label' => __('Action'), 'renderer' => $this->getColumnBlock('action')]);
         $this->addColumn('status', ['label' => __('Magento status'), 'renderer' => $this->getColumnBlock('status')]);
+        $this->addColumn('comment', ['label' => __('Add comment'), 'renderer' => $this->getColumnBlock('comment')]);
+        $this->addColumn('notify', ['label' => __('Email customer'), 'renderer' => $this->getColumnBlock('notify')]);
         $this->_addAfter = false;
         $this->_addButtonLabel = (string)__('Add rule');
     }
@@ -79,7 +81,7 @@ class StatusRules extends AbstractFieldArray
     protected function _prepareArrayRow(DataObject $row)
     {
         $selected = [];
-        foreach (['situation', 'action', 'status'] as $name) {
+        foreach (['situation', 'action', 'status', 'comment', 'notify'] as $name) {
             $hash = $this->getColumnBlock($name)->calcOptionHash((string)$row->getData($name));
             $selected['option_' . $hash] = 'selected="selected"';
         }
@@ -124,6 +126,17 @@ class StatusRules extends AbstractFieldArray
 
         if ($name === 'action') {
             return $this->actions->toOptionArray();
+        }
+
+        $yes = ['value' => '1', 'label' => __('Yes')];
+        $no = ['value' => '0', 'label' => __('No')];
+        // The first choice is what a new row starts with.
+        if ($name === 'comment') {
+            return [$yes, $no];
+        }
+
+        if ($name === 'notify') {
+            return [$no, $yes];
         }
 
         // Read each time, so a status added in Magento appears here.

@@ -28,4 +28,7 @@
     <topic name="magetips.odoo.adjustment.export" request="string">
         <handler name="magetipsOdooAdjustmentExport" type="MageTips\Odoo\Queue\Consumer\AdjustmentExportConsumer" method="process"/>
     </topic>
+    <topic name="magetips.odoo.order.status" request="string">
+        <handler name="magetipsOdooOrderStatus" type="MageTips\Odoo\Queue\Consumer\OrderStatusConsumer" method="process"/>
+    </topic>
 </config>

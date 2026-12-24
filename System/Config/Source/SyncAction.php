@@ -26,6 +26,7 @@ class SyncAction implements OptionSourceInterface
 {
     public const REPORT = 'report';
     public const IGNORE = 'ignore';
+    public const UPDATE = 'update';
 
     /**
      * @inheritdoc
@@ -35,6 +36,7 @@ class SyncAction implements OptionSourceInterface
         return [
             ['value' => self::REPORT, 'label' => __('Report only')],
             ['value' => self::IGNORE, 'label' => __('Ignore')],
+            ['value' => self::UPDATE, 'label' => __('Update order')],
         ];
     }
 }

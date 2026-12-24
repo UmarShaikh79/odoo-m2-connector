@@ -18,6 +18,7 @@ namespace MageTips\Odoo\Validator;
 use Magento\Framework\Exception\ValidatorException;
 use Magento\Framework\Phrase;
 use Magento\Sales\Model\ResourceModel\Order\Status\CollectionFactory;
+use MageTips\Odoo\System\Config\Source\SyncAction;
 
 /**
  * Checks the rows of the order change rules before they are saved.
@@ -51,12 +52,39 @@ class StatusRulesValidator
             throw new ValidatorException(new Phrase('Add only one rule for each Odoo situation.'));
         }
 
+        foreach ($rows as $row) {
+            $this->validateRow((array)$row);
+        }
+
         $statuses = array_filter(array_column($rows, 'status'), 'strlen');
         $unknown = array_diff($statuses, $this->getAssignedStatuses());
         if ($unknown) {
             throw new ValidatorException(
                 new Phrase('Assign the status "%1" to an order state first.', [reset($unknown)])
             );
+        }
+    }
+
+    /**
+     * Refuse a rule that could not do what it says.
+     *
+     * @param array $row
+     * @return void
+     * @throws ValidatorException
+     */
+    private function validateRow(array $row): void
+    {
+        $comment = (bool)($row['comment'] ?? true);
+        if ((bool)($row['notify'] ?? false) && !$comment) {
+            throw new ValidatorException(new Phrase('A customer email needs a comment.'));
+        }
+
+        if (($row['action'] ?? '') !== SyncAction::UPDATE) {
+            return;
+        }
+
+        if (!$comment && ($row['status'] ?? '') === '') {
+            throw new ValidatorException(new Phrase('"Update order" needs a status or a comment.'));
         }
     }
 

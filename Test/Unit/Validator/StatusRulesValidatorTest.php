@@ -32,6 +32,8 @@ class StatusRulesValidatorTest extends TestCase
     {
         return [
             'two rules for one situation' => [[['situation' => 'paid'], ['situation' => 'paid']]],
+            'email without a comment' => [[['situation' => 'paid', 'comment' => '0', 'notify' => '1']]],
+            'update that does nothing' => [[['situation' => 'paid', 'action' => 'update', 'comment' => '0']]],
             'status without a state' => [[['situation' => 'paid', 'status' => 'loose']]],
         ];
     }

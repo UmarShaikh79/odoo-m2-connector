@@ -17,8 +17,8 @@ namespace MageTips\Odoo\Service\Import\OrderSync;
 
 use MageTips\Odoo\Data\OrderSync\OdooOrderSnapshot;
 use MageTips\Odoo\Model\ResourceModel\StatusChangeResource;
-use MageTips\Odoo\Service\Import\OrderSync\DecideChangeService;
 use MageTips\Odoo\Service\Import\OrderSync\DetectSituationsService;
+use MageTips\Odoo\Service\Import\OrderSync\PlanOrderUpdateService;
 use MageTips\Odoo\Service\Message\MessageFormatter;
 use MageTips\Odoo\Service\Payload\StorePayloadService;
 use MageTips\Odoo\System\Config\Source\OdooSituation;
@@ -27,7 +27,7 @@ use MageTips\Odoo\System\OrderSyncConfig;
 use Magento\Sales\Api\Data\OrderInterface;
 
 /**
- * Records what the changes of one sale order would mean.
+ * Records what the changes of one sale order mean, and what is to be written to the order.
  *
  * @since 1.0.0
  */
@@ -39,8 +39,8 @@ class ReportOrderService
     /** @var \MageTips\Odoo\Service\Import\OrderSync\DetectSituationsService */
     private $detect;
 
-    /** @var \MageTips\Odoo\Service\Import\OrderSync\DecideChangeService */
-    private $decide;
+    /** @var \MageTips\Odoo\Service\Import\OrderSync\PlanOrderUpdateService */
+    private $plan;
 
     /** @var \MageTips\Odoo\Model\ResourceModel\StatusChangeResource */
     private $resource;
@@ -54,7 +54,7 @@ class ReportOrderService
     /**
      * @param \MageTips\Odoo\System\OrderSyncConfig $config
      * @param \MageTips\Odoo\Service\Import\OrderSync\DetectSituationsService $detect
-     * @param \MageTips\Odoo\Service\Import\OrderSync\DecideChangeService $decide
+     * @param \MageTips\Odoo\Service\Import\OrderSync\PlanOrderUpdateService $plan
      * @param \MageTips\Odoo\Model\ResourceModel\StatusChangeResource $resource
      * @param \MageTips\Odoo\Service\Payload\StorePayloadService $storePayload
      * @param \MageTips\Odoo\Service\Message\MessageFormatter $formatter
@@ -62,14 +62,14 @@ class ReportOrderService
     public function __construct(
         OrderSyncConfig $config,
         DetectSituationsService $detect,
-        DecideChangeService $decide,
+        PlanOrderUpdateService $plan,
         StatusChangeResource $resource,
         StorePayloadService $storePayload,
         MessageFormatter $formatter
     ) {
         $this->config = $config;
         $this->detect = $detect;
-        $this->decide = $decide;
+        $this->plan = $plan;
         $this->resource = $resource;
         $this->storePayload = $storePayload;
         $this->formatter = $formatter;
@@ -91,13 +91,26 @@ class ReportOrderService
             $this->resource->remove((int)$order->getEntityId(), OdooSituation::LINES_CHANGED);
         }
 
+        $leader = $this->plan->getStatusLeader($order, $situations);
+        // A retry of an earlier stage must not write its older status afterwards.
+        if ($leader !== '') {
+            $this->resource->clearOtherTargets((int)$order->getEntityId(), $leader);
+        }
+
         foreach ($situations as $situation) {
             $rule = $this->config->getRule($situation, (int)$order->getStoreId());
             if ($rule->getAction() === SyncAction::IGNORE) {
                 continue;
             }
 
-            $decision = $this->decide->execute($situation, $order, $snapshot);
+            $existing = $this->resource->fetchBySituation((int)$order->getEntityId(), $situation);
+            if ($this->plan->isSettled($existing)) {
+                continue;
+            }
+
+            // Only the latest stage sets the status; earlier ones still add their comment.
+            $status = $situation === $leader ? (string)$rule->getStatus() : '';
+            $decision = $this->plan->getDecision($situation, $order, $snapshot, $rule, $status);
             $row = [
                 'order_id' => (int)$order->getEntityId(),
                 'increment_id' => (string)$order->getIncrementId(),
@@ -107,6 +120,8 @@ class ReportOrderService
                 'reason' => $this->formatter->encode($decision->getReason()),
                 'magento_status' => (string)$order->getStatus(),
                 'mapped_status' => (string)$rule->getStatus(),
+                'target_status' => $status,
+                'apply_state' => $this->plan->getApplyState($existing, $rule, $decision, $status),
             ];
             if ($this->resource->record($row)) {
                 $recorded++;

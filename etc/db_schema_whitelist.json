@@ -154,14 +154,19 @@
             "magento_status": true,
             "mapped_status": true,
             "created_at": true,
-            "updated_at": true
+            "updated_at": true,
+            "target_status": true,
+            "apply_state": true,
+            "attempts": true,
+            "applied_at": true
         },
         "constraint": {
             "PRIMARY": true,
             "MAGETIPS_ODOO_STATUS_CHANGE_ORDER_ID_SITUATION": true
         },
         "index": {
-            "MAGETIPS_ODOO_STATUS_CHANGE_RESULT": true
+            "MAGETIPS_ODOO_STATUS_CHANGE_RESULT": true,
+            "MAGETIPS_ODOO_STATUS_CHANGE_APPLY_STATE": true
         }
     }
 }

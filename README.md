@@ -103,6 +103,7 @@ bin/magento queue:consumers:start magetips.odoo.adjustment.export
 bin/magento queue:consumers:start magetips.odoo.product.export
 bin/magento queue:consumers:start magetips.odoo.inbound.stock
 bin/magento queue:consumers:start magetips.odoo.inbound.shipment
+bin/magento queue:consumers:start magetips.odoo.order.status
 ```
 
 ## Walkthrough
@@ -165,12 +166,26 @@ emails (default 60). Only failures after switching on are reported. Failed impor
 
 ## Order changes in Odoo
 
-Switch on **Report order changes from Odoo** and run `setup:upgrade` after installing. Cron then lists what changed on
-exported orders under **Sales > Operations > Odoo Status Changes**: confirmed, delivered, invoiced, paid, credit note,
-cancelled or a changed total. Each row says what would happen: apply, nothing to do, or held for review with the
-reason. **No Magento order is changed**; this is the first step before the connector acts on them. Rules let you
-ignore a situation per store view and note which Magento status it belongs to. Only changes after switching on are
-listed.
+Switch on **Report order changes from Odoo**. Cron then lists what changed on exported orders under **Sales >
+Operations > Odoo Status Changes**: confirmed, delivered, invoiced, paid, credit note, cancelled or a changed total.
+Each row says what it means for Magento: would apply, nothing to do, or held for review with the reason. Only changes
+after switching on are listed.
+
+Add rules to decide per situation:
+
+| Action | What happens |
+|---|---|
+| Report only (default) | Listed, the order is not changed |
+| Ignore | Not listed |
+| Update order | A status and/or a comment are written to the order, optionally with an email to the customer |
+
+- The connector never cancels, ships, invoices or refunds from these rules.
+- A status is only set if it belongs to the order's **current state**, otherwise the change is held. Changing the
+  state is not done: for "paid" on a new order, assign your status to the state `new`.
+- If several things are true at once, only the latest stage sets the status.
+- Each change is written once, so a status changed by hand afterwards is kept.
+- Orders on hold or closed are not updated.
+- Run the consumer `magetips.odoo.order.status`.
 
 ## Payment methods
 

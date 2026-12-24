@@ -93,6 +93,21 @@
                 <label translate="true">Mapped status</label>
             </settings>
         </column>
+        <column name="apply_state" component="Magento_Ui/js/grid/columns/select">
+            <settings>
+                <filter>select</filter>
+                <options class="MageTips\Odoo\System\Config\Source\ApplyState"/>
+                <dataType>select</dataType>
+                <label translate="true">Order update</label>
+            </settings>
+        </column>
+        <column name="applied_at" class="Magento\Ui\Component\Listing\Columns\Date" component="Magento_Ui/js/grid/columns/date">
+            <settings>
+                <filter>dateRange</filter>
+                <dataType>date</dataType>
+                <label translate="true">Written</label>
+            </settings>
+        </column>
         <column name="updated_at" class="Magento\Ui\Component\Listing\Columns\Date" component="Magento_Ui/js/grid/columns/date">
             <settings>
                 <filter>dateRange</filter>

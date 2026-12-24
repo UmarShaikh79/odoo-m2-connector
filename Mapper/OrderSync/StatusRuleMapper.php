@@ -36,6 +36,8 @@ class StatusRuleMapper
         $rule = new StatusRule();
         $rule->setAction((string)($row['action'] ?? SyncAction::REPORT));
         $rule->setStatus((string)($row['status'] ?? ''));
+        $rule->setComment((bool)($row['comment'] ?? true));
+        $rule->setNotify((bool)($row['notify'] ?? false));
 
         return $rule;
     }

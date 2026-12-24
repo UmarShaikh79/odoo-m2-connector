@@ -16,10 +16,11 @@ declare(strict_types=1);
 namespace MageTips\Odoo\Cron;
 
 use MageTips\Odoo\Service\Import\OrderSync\SyncOrderStatusService;
+use MageTips\Odoo\Service\Import\OrderSync\PublishQueuedChangesService;
 use Psr\Log\LoggerInterface;
 
 /**
- * Cron job that reports order changes made in Odoo.
+ * Cron job that follows order changes made in Odoo.
  *
  * @since 1.0.0
  */
@@ -31,24 +32,42 @@ class PollOrderStatus
     /** @var \Psr\Log\LoggerInterface */
     private $logger;
 
+    /** @var \MageTips\Odoo\Service\Import\OrderSync\PublishQueuedChangesService */
+    private $publishQueued;
+
     /**
      * @param \MageTips\Odoo\Service\Import\OrderSync\SyncOrderStatusService $syncStatus
      * @param \Psr\Log\LoggerInterface $logger
+     * @param \MageTips\Odoo\Service\Import\OrderSync\PublishQueuedChangesService $publishQueued
      */
     public function __construct(
         SyncOrderStatusService $syncStatus,
-        LoggerInterface $logger
+        LoggerInterface $logger,
+        PublishQueuedChangesService $publishQueued
     ) {
         $this->syncStatus = $syncStatus;
         $this->logger = $logger;
+        $this->publishQueued = $publishQueued;
     }
 
     /**
-     * Check for changes if the report is on.
+     * Check for changes, then queue the ones to be written.
      *
      * @return void
      */
     public function execute(): void
+    {
+        $this->poll();
+        // Also when Odoo cannot be reached: earlier changes may still wait.
+        $this->publishQueued->execute();
+    }
+
+    /**
+     * Read the changes of Odoo.
+     *
+     * @return void
+     */
+    private function poll(): void
     {
         try {
             $recorded = $this->syncStatus->execute();

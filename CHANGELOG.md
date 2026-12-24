@@ -2,6 +2,16 @@
 
 This project follows [Semantic Versioning](https://semver.org). Before 1.0.0, a minor release may change behaviour.
 
+## 0.7.0 - 2026-12-24
+
+Run `setup:upgrade` after updating: the status change table gets new columns. There is a new consumer,
+`magetips.odoo.order.status`.
+
+### Added
+
+- Rules can write a status and a comment to the order when it changes in Odoo, with an optional customer email.
+  Off by default.
+
 ## 0.6.0 - 2026-12-24
 
 Run `setup:upgrade` after updating: there is a new table and a new index.

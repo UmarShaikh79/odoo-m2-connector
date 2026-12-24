@@ -19,5 +19,6 @@
         <binding id="magetipsOdooInboundShipment" topic="magetips.odoo.inbound.shipment" destinationType="queue" destination="magetips.odoo.inbound.shipment"/>
         <binding id="magetipsOdooProductExport" topic="magetips.odoo.product.export" destinationType="queue" destination="magetips.odoo.product.export"/>
         <binding id="magetipsOdooAdjustmentExport" topic="magetips.odoo.adjustment.export" destinationType="queue" destination="magetips.odoo.adjustment.export"/>
+        <binding id="magetipsOdooOrderStatus" topic="magetips.odoo.order.status" destinationType="queue" destination="magetips.odoo.order.status"/>
     </exchange>
 </config>

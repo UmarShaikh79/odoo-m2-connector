@@ -26,6 +26,8 @@ class StatusRule extends AbstractSimpleObject
 {
     private const ACTION = 'action';
     private const STATUS = 'status';
+    private const COMMENT = 'comment';
+    private const NOTIFY = 'notify';
 
     /**
      * Get the action.
@@ -67,5 +69,47 @@ class StatusRule extends AbstractSimpleObject
     public function setStatus(?string $status): void
     {
         $this->setData(self::STATUS, $status);
+    }
+
+    /**
+     * Get whether a comment is added.
+     *
+     * @return bool|null
+     */
+    public function getComment(): ?bool
+    {
+        return $this->_get(self::COMMENT);
+    }
+
+    /**
+     * Set whether a comment is added.
+     *
+     * @param bool|null $comment
+     * @return void
+     */
+    public function setComment(?bool $comment): void
+    {
+        $this->setData(self::COMMENT, $comment);
+    }
+
+    /**
+     * Get whether the customer is emailed.
+     *
+     * @return bool|null
+     */
+    public function getNotify(): ?bool
+    {
+        return $this->_get(self::NOTIFY);
+    }
+
+    /**
+     * Set whether the customer is emailed.
+     *
+     * @param bool|null $notify
+     * @return void
+     */
+    public function setNotify(?bool $notify): void
+    {
+        $this->setData(self::NOTIFY, $notify);
     }
 }

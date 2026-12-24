@@ -167,13 +167,13 @@
                 <field id="enabled" translate="label comment" type="select" sortOrder="10" showInDefault="1" canRestore="1">
                     <label>Report order changes from Odoo</label>
                     <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
-                    <comment>Lists what changed on exported orders under Sales, Odoo Status Changes. No Magento order is changed. Only changes after switching this on are reported.</comment>
+                    <comment>Lists what changed on exported orders under Sales, Odoo Status Changes. Orders are only changed by rules set to "Update order". Only changes after switching this on are reported.</comment>
                 </field>
                 <field id="rules" translate="label comment" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
                     <label>Rules</label>
                     <frontend_model>MageTips\Odoo\Block\Adminhtml\System\Config\StatusRules</frontend_model>
                     <backend_model>MageTips\Odoo\Model\Config\Backend\StatusRules</backend_model>
-                    <comment>A situation without a rule is reported. The Magento status is shown in the report and is not set yet.</comment>
+                    <comment>A situation without a rule is reported only. "Update order" writes the status and comment to the order. A status is only set if it belongs to the current order state.</comment>
                 </field>
             </group>
             <group id="payload" translate="label" sortOrder="20" showInDefault="1">
