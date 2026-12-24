@@ -25,6 +25,13 @@ use MageTips\Odoo\Api\Data\MappingInterface;
 class LockedRowMapper
 {
     /**
+     * Protected from mappings, but not listed: the connector never sets them on the customer contact itself.
+     */
+    private const UNLISTED_FIELDS = [
+        MappingInterface::CUSTOMER => ['parent_id', 'type'],
+    ];
+
+    /**
      * Get the rows of one entity.
      *
      * @param string $entityType
@@ -32,8 +39,11 @@ class LockedRowMapper
      */
     public function map(string $entityType): array
     {
+        $unlisted = self::UNLISTED_FIELDS[$entityType] ?? [];
+        $listed = array_diff(MappingInterface::CORE_FIELDS[$entityType], $unlisted);
+
         $rows = [];
-        foreach (MappingInterface::CORE_FIELDS[$entityType] as $field) {
+        foreach ($listed as $field) {
             $rows[] = $this->getRow($entityType, $field);
         }
 

@@ -2,6 +2,12 @@
 
 This project follows [Semantic Versioning](https://semver.org). Before 1.0.0, a minor release may change behaviour.
 
+## Unreleased
+
+### Fixed
+
+- The customer mapping page no longer lists two address fields as built-in rows.
+
 ## 0.2.0 - 2026-12-24
 
 To upgrade, run `bin/magento setup:upgrade` and start the new consumer, `magetips.odoo.adjustment.export`.
