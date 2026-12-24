@@ -29,6 +29,9 @@
         <job name="magetips_odoo_poll_inbound" instance="MageTips\Odoo\Cron\PollInbound" method="execute">
             <schedule>* * * * *</schedule>
         </job>
+        <job name="magetips_odoo_send_alerts" instance="MageTips\Odoo\Cron\SendAlerts" method="execute">
+            <schedule>*/5 * * * *</schedule>
+        </job>
         <job name="magetips_odoo_cleanup_payloads" instance="MageTips\Odoo\Cron\CleanupPayloads" method="execute">
             <schedule>0 2 * * *</schedule>
         </job>

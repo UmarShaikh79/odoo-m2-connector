@@ -1,0 +1,121 @@
+<?php
+/**
+ * MageTips_Odoo Module
+ *
+ * Copyright © 2026 Muhammad Umar. All rights reserved.
+ * Licensed under the Open Software License (OSL 3.0).
+ *
+ * @category  MageTips
+ * @package   MageTips_Odoo
+ * @author    Muhammad Umar <umarshiekh619@gmail.com>
+ * @license   https://opensource.org/licenses/OSL-3.0 Open Software License 3.0
+ */
+
+declare(strict_types=1);
+
+namespace MageTips\Odoo\Model\ResourceModel;
+
+use Magento\Framework\App\ResourceConnection;
+use Magento\Framework\DB\Select;
+use MageTips\Odoo\System\Config\Source\AlertQueue;
+
+/**
+ * Reads the dead rows of the export queues.
+ *
+ * @since 1.0.0
+ */
+class DeadRowResource
+{
+    private const DEAD = 'dead';
+
+    /** Queue => table and the column that names the row. */
+    private const QUEUES = [
+        AlertQueue::ORDERS => ['magetips_odoo_message_log', 'increment_id'],
+        AlertQueue::PRODUCTS => ['magetips_odoo_product_queue', 'sku'],
+        AlertQueue::ADJUSTMENTS => ['magetips_odoo_adjustment_queue', 'reference'],
+    ];
+
+    /** @var \Magento\Framework\App\ResourceConnection */
+    private $resource;
+
+    /**
+     * @param ResourceConnection $resource
+     */
+    public function __construct(ResourceConnection $resource)
+    {
+        $this->resource = $resource;
+    }
+
+    /**
+     * Get the current database time, the clock the rows are stamped with.
+     *
+     * @return string
+     */
+    public function now(): string
+    {
+        return (string)$this->resource->getConnection()->fetchOne('SELECT CURRENT_TIMESTAMP');
+    }
+
+    /**
+     * Count the rows that died in a period.
+     *
+     * @param string $queue
+     * @param string $since Included
+     * @param string $until Not included
+     * @return int
+     */
+    public function count(string $queue, string $since, string $until): int
+    {
+        if (!isset(self::QUEUES[$queue])) {
+            return 0;
+        }
+
+        $count = new \Zend_Db_Expr('COUNT(*)');
+        $select = $this->select($queue, $since, $until)->columns(['total' => $count]);
+
+        return (int)$this->resource->getConnection()->fetchOne($select);
+    }
+
+    /**
+     * Read rows that died in a period, oldest first.
+     *
+     * @param string $queue
+     * @param string $since Included
+     * @param string $until Not included
+     * @param int $limit
+     * @return array Rows with "reference" and "last_error"
+     */
+    public function fetch(string $queue, string $since, string $until, int $limit): array
+    {
+        if (!isset(self::QUEUES[$queue])) {
+            return [];
+        }
+
+        $column = self::QUEUES[$queue][1];
+        $select = $this->select($queue, $since, $until)
+            ->columns(['reference' => $column, 'last_error' => 'last_error'])
+            ->order('updated_at')
+            ->limit($limit);
+
+        return $this->resource->getConnection()->fetchAll($select);
+    }
+
+    /**
+     * Start a query for the dead rows of one queue, without columns.
+     *
+     * @param string $queue
+     * @param string $since
+     * @param string $until
+     * @return Select
+     */
+    private function select(string $queue, string $since, string $until): Select
+    {
+        $table = $this->resource->getTableName(self::QUEUES[$queue][0]);
+
+        return $this->resource->getConnection()->select()
+            ->from($table, [])
+            ->where('status = ?', self::DEAD)
+            ->where('updated_at >= ?', $since)
+            ->where('updated_at < ?', $until);
+    }
+}

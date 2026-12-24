@@ -154,6 +154,13 @@ Place an order. **Sales → Operations → Odoo Export Log** should show `succes
 | Retry delays | Seconds, one per retry |
 | Debug logging | Every API call, personal data masked. Switch off after use |
 | Stored payloads | Keep sent and received data for some days (default 30) |
+| Email alerts | Off by default. See [Email alerts](#email-alerts) |
+
+## Email alerts
+
+Switch on **Send email alerts** and enter the addresses. Cron then emails a summary of the exports that were marked
+`dead`: orders, products, and credit memos or cancellations. You choose which of these, and the minutes between two
+emails (default 60). Only failures after switching on are reported. Failed imports from Odoo are not included.
 
 ## Payment methods
 

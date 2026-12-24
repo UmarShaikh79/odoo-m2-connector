@@ -2,6 +2,12 @@
 
 This project follows [Semantic Versioning](https://semver.org). Before 1.0.0, a minor release may change behaviour.
 
+## 0.5.0 - 2026-12-24
+
+### Added
+
+- Email alerts for exports that are marked `dead`. Off by default.
+
 ## 0.4.0 - 2026-12-24
 
 ### Added

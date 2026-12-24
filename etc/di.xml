@@ -62,6 +62,16 @@
             <argument name="logger" xsi:type="object">MageTips\Odoo\Logger\Logger</argument>
         </arguments>
     </type>
+    <type name="MageTips\Odoo\Service\Alert\SendDeadRowAlertService">
+        <arguments>
+            <argument name="logger" xsi:type="object">MageTips\Odoo\Logger\Logger</argument>
+        </arguments>
+    </type>
+    <type name="MageTips\Odoo\Cron\SendAlerts">
+        <arguments>
+            <argument name="logger" xsi:type="object">MageTips\Odoo\Logger\Logger</argument>
+        </arguments>
+    </type>
     <virtualType name="MageTips\Odoo\Model\ResourceModel\AdjustmentGridCollection" type="Magento\Framework\View\Element\UiComponent\DataProvider\SearchResult">
         <arguments>
             <argument name="mainTable" xsi:type="string">magetips_odoo_adjustment_queue</argument>

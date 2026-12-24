@@ -1,0 +1,26 @@
+<!--@subject {{trans "Odoo connector: %total failed export(s)" total=$total}} @-->
+<!--@vars {
+"var total":"Number of failed exports",
+"var shown":"Number of rows in the email",
+"var rows":"Failed exports",
+"var row.type":"What was exported",
+"var row.reference":"Order number, SKU or credit memo number",
+"var row.error":"Error message"
+} @-->
+<p>{{trans "These exports to Odoo failed for good and are not retried automatically." }}</p>
+<table border="1" cellpadding="6" cellspacing="0">
+    <tr>
+        <th>{{trans "Type"}}</th>
+        <th>{{trans "Reference"}}</th>
+        <th>{{trans "Error"}}</th>
+    </tr>
+    {{for row in rows}}
+    <tr>
+        <td>{{var row.type}}</td>
+        <td>{{var row.reference}}</td>
+        <td>{{var row.error}}</td>
+    </tr>
+    {{/for}}
+</table>
+<p>{{trans "Showing %shown of %total." shown=$shown total=$total}}</p>
+<p>{{trans "Fix the cause, then press Replay in the Odoo Export Log or Odoo Refund Log under Sales in the admin. For a product, save it again."}}</p>

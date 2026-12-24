@@ -16,6 +16,7 @@
         xsi:noNamespaceSchemaLocation="urn:magento:framework:Module/etc/module.xsd">
     <module name="MageTips_Odoo">
         <sequence>
+            <module name="Magento_Email"/>
             <module name="Magento_Backend"/>
             <module name="Magento_Config"/>
             <module name="Magento_Catalog"/>
