@@ -1,63 +1,60 @@
-# MageTips_Odoo
+# Magento 2 – Odoo Connector
 
-Queue-based connector between Magento 2 and Odoo 17, 18, 19 and 20.
+Sends orders from Magento 2 to Odoo 17–20 and keeps stock and shipments in step. Everything runs through queues, so
+Odoo never slows down checkout.
 
-| Direction | What | How |
-|---|---|---|
-| Magento → Odoo | Orders, customers and addresses, cancellations | Order placed → log row → queue → consumer |
-| Magento → Odoo | Draft payments, for the payment methods you choose | With the order |
-| Magento → Odoo | Credit memos as draft credit notes, refunds, returns, partial cancellations | Credit memo or order saved → queue → consumer |
-| Magento → Odoo | Products and prices | Product saved → queue → consumer |
-| Magento → Odoo, or back | Stock quantities (you choose the direction) | Cron |
-| Odoo → Magento | Shipments | Cron asks Odoo what changed → queue → consumer |
+Early version (0.x), tested with Magento 2.4.9 and Odoo 17–20 Community.
 
-**Status: early version (0.x).** Unit and integration tests, plus runs against Odoo 17, 18, 19 and 20 Community.
+## What it does
 
-## Reliability
+| Magento | | Odoo |
+|---|:---:|---|
+| Order, customer, addresses | → | Quotation and contacts |
+| Payment (methods you choose) | → | Draft payment |
+| Cancellation, partial cancellation | → | Order cancelled or lowered |
+| Credit memo | → | Draft credit note, refund payment, return receipt |
+| Products and prices | → | Products and pricelists |
+| Stock | ⇄ | On-hand quantity (you pick the direction) |
+| Shipment | ← | Validated delivery |
 
-- This module never breaks checkout. Note that if RabbitMQ is down, Magento's own inventory module can still fail
-  the order, with or without this connector.
-- One consumer claims an order at a time, so duplicate messages do not create duplicate Odoo orders.
-  Odoo is also searched by order number before creating.
-- Temporary errors (network, 401/403, 408, 429, 5xx) are retried with increasing delays; permanent ones are parked as `dead`.
-- Orders left `processing` by a crashed consumer are picked up again after 10 minutes.
-- A pending order is published again only after 30 minutes without progress, so a busy queue is not filled with
-  duplicates.
-- Dead orders can be replayed from **Sales → Operations → Odoo Export Log** or with `magetips:odoo:requeue --replay=<order number>`.
+## How it works
 
-With stock direction **Odoo to Magento**, the quantities of shipped products are read from Odoo again after a shipment, so
-they are not subtracted twice.
+```
+Order placed → queue (RabbitMQ) → consumer → Odoo API → result in the log and the order history
+                                               ↓ failed
+                        temporary: retried later   |   permanent: "dead", replay it from the admin
+```
 
-## Requirements
+Stock and shipments coming from Odoo are fetched by cron, then go through their own queues.
 
-- Magento 2.4 (tested on 2.4.9) with Multi Source Inventory, which is on by default.
-- RabbitMQ, configured as the `amqp` queue connection in `app/etc/env.php`.
-- Magento cron running.
-- Odoo 17, 18, 19 or 20 (tested on Community) with the **Sales** and **Inventory** apps, and **Invoicing** if you
-  send payments.
+## Important records
+
+| Record | Matched in Odoo by |
+|---|---|
+| Order (`sale.order`) | Magento order number, in *Customer Reference* |
+| Customer (`res.partner`) | Email; addresses become contacts below it |
+| Product | SKU = *Internal Reference* |
+| Shipping and discount lines | Service products `SHIPPING` and `DISCOUNT` |
+| Tax | Same percent, tax-excluded (or your tax mapping) |
+| Currency | Pricelist `Magento <currency>`, created for you |
+| Payment | Journal code you set per payment method |
+
+Existing Odoo customers are not overwritten, and nothing is created twice.
 
 ## Install
+
+Needs Magento 2.4 with RabbitMQ and cron, and Odoo with **Sales** and **Inventory** (plus **Invoicing** for payments
+and credit notes).
 
 ```bash
 composer require magetips/module-odoo
 bin/magento module:enable MageTips_Odoo
 bin/magento setup:upgrade
-bin/magento cache:flush
 ```
 
-In production mode also run:
+In production mode also run `setup:di:compile` and `setup:static-content:deploy`.
 
-```bash
-bin/magento setup:di:compile
-bin/magento setup:static-content:deploy -f
-```
-
-Without Composer, copy the module to `app/code/MageTips/Odoo` and run the same commands, starting at `module:enable`.
-
-### Queue consumers
-
-Magento cron starts consumers by itself unless `cron_consumers_runner` in `env.php` switches that off. To run them
-yourself, keep each one running with Supervisor or a similar tool:
+Magento cron starts the consumers. To run them yourself (for example with Supervisor):
 
 ```bash
 bin/magento queue:consumers:start magetips.odoo.order.export
@@ -67,271 +64,172 @@ bin/magento queue:consumers:start magetips.odoo.inbound.stock
 bin/magento queue:consumers:start magetips.odoo.inbound.shipment
 ```
 
-## Prepare Odoo
+## Walkthrough
 
-1. Create a user for the connector. Do not use a person's account.
-2. Give that user the rights for what you switch on:
+### 1. Prepare Odoo
 
-   | Feature | Right in Odoo |
-   |---|---|
-   | Orders, customers, cancellations | Sales / User |
-   | Creating the `Magento <currency>` and price pricelists | Sales / Administrator |
-   | Products | Right to create products (on 19: Products / Create) |
-   | Payments and credit notes | Invoicing |
-   | Stock and shipments | Inventory / User |
+1. Create a separate user for the connector and, signed in as that user, an API key (**Account Security**).
+2. Give it rights for what you use: **Sales** (Administrator, to create pricelists), **Invoicing** for payments,
+   **Inventory** for stock and shipments, and product creation for product export.
+3. Create the service products `SHIPPING` and `DISCOUNT`.
+4. Switch on your shop's currencies and check that a tax-excluded sales tax exists for each tax percent.
 
-3. Signed in as that user, create an API key under **Account Security** in the profile.
-4. Create two service products with the internal reference `SHIPPING` and `DISCOUNT`.
-5. Check that there is a **tax-excluded** sales tax for every tax percent your shop uses.
-6. Switch on every currency your shop sells in.
+### 2. Connect
 
-## Configure
+**Stores → Configuration → MageTips → Odoo Connector**
 
-Go to **Stores → Configuration → MageTips → Odoo Connector**.
+![Connection settings](docs/images/settings-connection.webp)
 
-1. **Odoo version**: the version of your server. It is not detected.
-2. **Odoo URI**: for example `https://erp.example.com`, without a trailing slash. Use HTTPS.
-3. **Odoo database** and **Odoo API key** (stored encrypted). For Odoo 17 and 18 also **Odoo login**.
-4. **Enable order export to Odoo**. Product and stock export need this switch too.
-5. Choose what else to use. All of these are off until you set them:
+### 3. Choose what to sync
 
-   | Setting | What it does |
-   |---|---|
-   | Order statuses to export | Empty: every order when it is placed |
-   | Payments to create in Odoo | Payment method and Odoo journal code, see [Payments](#payments) |
-   | Send credit memos to Odoo | See [Refunds, returns and partial cancellations](#refunds-returns-and-partial-cancellations) |
-   | Send products to Odoo | See [Products and prices](#products-and-prices) |
-   | Stock direction | See [Stock and shipments](#stock-and-shipments) |
-   | Import shipments from Odoo | Works without the order export switch, like stock import |
+![Sync, payment and log settings](docs/images/settings-options.webp)
 
-6. Save, then `bin/magento cache:flush`.
+### 4. Test
 
-**Order statuses to export**: if you select statuses, for example `processing`, an order is sent the first time it
-reaches one of them, either at placement or later (payment, invoice). Editing an order without changing its status does
-not send it.
+Place an order. **Sales → Operations → Odoo Export Log** should show `success` with the Odoo ID.
 
-## Check that it works
-
-1. Place a test order.
-2. **Sales → Operations → Odoo Export Log** shows it as `success` with the Odoo order ID. `bin/magento
-   magetips:odoo:status` gives the same overview in the terminal.
-3. If it stays `pending`, the consumer or cron is not running. If it is `retry` or `dead`, the log row and
-   `var/log/magetips_odoo.log` say why.
-
-## Odoo versions
-
-Set **Odoo version** to match the server. It is not detected.
-
-| Version | API | Also needed | Order line tax field |
-|---|---|---|---|
-| 17, 18 | JSON-RPC (`/jsonrpc`) | **Odoo login** of the API key's user | `tax_id` |
-| 19, 20 | JSON-2 (`/json/2`) | nothing else | `tax_ids` |
-
-## Prices, tax and totals
-
-Lines are sent without tax: one per product, one for shipping, one negative line per tax rate for discounts.
-Every product of an order must exist in Odoo with the same SKU as internal reference, as must the `SHIPPING` and
-`DISCOUNT` products (both names are configurable). The Odoo tax is found by its percent; to choose it yourself, fill
-**Tax mapping** as `percent:Odoo tax ID`, for example `19:5,7:6`.
-
-After creating the order the totals are compared. A difference above 0.05 is shown as a warning in the export log.
-
-## Customers
-
-The customer is matched by email. Billing and delivery addresses become invoice and delivery contacts below the
-customer and are set on the Odoo order; an identical contact is reused. Existing Odoo data is never overwritten.
-
-A person listed under a company in Odoo is matched by email first: the order is placed for that contact, and the
-addresses are added under the company.
-
-## Cancellations
-
-A cancelled Magento order cancels the Odoo order. If it was not exported yet, it is never sent. If Odoo has already
-delivered it, the row is marked `dead` with that reason, for a person to handle as a return.
-
-## Refunds, returns and partial cancellations
-
-Turn on **Send credit memos to Odoo**. For every new credit memo the connector creates:
-
-- a **draft credit note** with the refunded products, shipping, discounts and adjustments, with the credit memo number
-  as reference and the Odoo order as origin. It is not tied to an invoice: Finance matches and posts it;
-- a **draft outgoing payment**, if the order's payment method is listed under **Payments to create in Odoo**;
-- a **return receipt** for items returned with "Return to Stock", up to what Odoo has delivered. The warehouse
-  validates it. None is created with stock direction **Magento to Odoo**, because Magento already sends the new
-  quantity and the items would be counted twice.
-
-When part of an order is cancelled, the quantities and discounts of the Odoo order are lowered and the draft payment
-is corrected. This needs no setting. It stops if Odoo has already delivered more than is left.
-
-Both wait for the order to be in Odoo. Failed entries are under **Sales → Operations → Odoo Refund Log**, where they
-can be replayed. Magento Open Source has no return requests (RMA), so a return starts from the credit memo. "Return to
-Stock" is read when the credit memo is made in the admin; refunds through the web API create no return receipt.
-
-Items refunded before they were shipped are taken off the Odoo sales order, so the warehouse does not send them. This works with **Send credit memos to Odoo** off as well. As in Magento, a refund counts against shipped items first. If Odoo had not invoiced the order yet, its later invoice already leaves these items out, so delete the draft credit note.
-
-Cancelled orders, and orders closed by a full refund, are never created in Odoo as new sales, also not by a retry or a replay.
-
-## Order history
-
-Each export, failure, cancellation and credit memo adds a note to the order's history. Customers don't see these notes
-and get no email.
-
-## Products and prices
-
-Turn on **Send products to Odoo**. Every saved simple or virtual product is queued and written to the Odoo product
-with the same SKU, which is created if it is missing. Configurable, bundle and grouped parents are not sent.
-
-```
-bin/magento magetips:odoo:product:export --all
-bin/magento queue:consumers:start magetips.odoo.product.export
-```
-
-- Magento wins: name, weight, sales price and mapped fields in Odoo are overwritten. The product type is set only when
-  the product is created. If the SKU belongs to a variant in Odoo, the shared name changes for all variants.
-- Prices are sent without tax. Each website gets the pricelist `Magento prices <website>` with the base price, special
-  price and tier prices for all customers, and `Magento prices <website> - <group>` for group prices. A group pricelist
-  holds only that group's own prices. Rules in your other pricelists are never touched.
-- Odoo's sales price is in the company currency. It is only written if that is the shop's base currency.
-- The Odoo user needs the right to create products and to edit pricelists.
-- A save of one product is picked up. Mass price updates and imports are not: run the command afterwards.
-- A product that could not be exported is in `var/log/magetips_odoo.log`; saving it again retries.
-
-## Stock and shipments
-
-**Stock direction** decides who owns the quantities:
-
-- **Odoo to Magento**: Odoo's quantity is written to the configured Magento source.
-- **Magento to Odoo**: the quantity of that source is set as the on-hand quantity of one Odoo location. A cron sends
-  the SKUs that changed since they were last sent. `bin/magento magetips:odoo:stock:export --all` sends everything.
-
-**Import shipments from Odoo** is a separate switch.
-
-With Magento to Odoo:
-
-- Only simple products are sent, and the SKU must exist in Odoo as a storable product. Export products first.
-- A correction made in Odoo stays until the Magento quantity changes, or until you run the command with `--all`.
-- A SKU that could not be written is logged and tried again after an hour.
-- Products tracked by lot or serial number are not supported.
-- If you ship in Magento, also handle the delivery in Odoo, otherwise it stays open there.
-- The Odoo user needs inventory rights.
-
-## Currency
-
-Each sale order is sent with a pricelist in the order's own currency, named `Magento EUR` and so on. It has no price
-rules, so Odoo does not change any price. The connector creates it the first time.
-
-- The currency must be active in Odoo. Otherwise the order is not exported and the log says which currency is missing.
-- Creating a pricelist needs Sales Administrator rights. Without them, create it in Odoo by hand with that name.
-
-## Payments
-
-Add payment methods and the code of an Odoo bank or cash journal under **Payments to create in Odoo**. Each exported
-order paid with such a method also gets a **draft** customer payment for the order total, with the order number as
-memo. Finance checks and posts it.
-
-- Nothing is checked against the gateway. Choose the order statuses so that only paid orders are exported.
-- Cancelling the order cancels the draft. A payment that is already posted is left alone and reported in the log.
-- The Odoo user of the API key needs accounting rights.
-- For details of one gateway, implement `Mapper\Payment\PaymentMapperInterface` and add it to `paymentMappers` of
-  `PaymentMapperPool` in `di.xml`.
-
-## Field mapping
-
-Sales > Operations has a mapping page each for orders, customers, billing addresses, shipping addresses, order lines
-and products. They add Magento values to the `sale.order`, `res.partner`, `sale.order.line` and `product.product`
-records the connector writes. Product mappings work on the default level only.
-
-- Address mappings are written when a contact is created. A contact that is reused is not changed.
-- Order line mappings apply to product lines, not to shipping or discount lines. Product attributes come from the
-  ordered variant, and dropdown attributes are sent as their label.
-
-Levels are default, website and store view; the more specific one wins and can switch a field off.
-Fields the connector fills itself are locked. An exported order is never updated. A customer mapping set to update
-existing customers overwrites the values in Odoo.
-
-Each grid can export the mappings saved at the open level as CSV and import a file into it, all lines or none, with a
-check-only mode. The payload preview shows what an export of an order would send without writing to Odoo. It shows
-customer data, so it has its own permission.
-
-## Stored payloads
-
-*Sales > Operations > Odoo Payloads* shows what was sent to Odoo (orders, cancellations, payments, products,
-prices, stock) and what came back (stock, shipments), with personal data masked. Payloads older than 30 days are deleted every night
-(`Stores > Configuration > MageTips > Odoo Connector > Stored payloads`), or at once with
-`bin/magento magetips:odoo:cleanup`. Order and import log entries are kept: the connector needs them
-to recognise orders and changes it already handled.
-
-## Tests
-
-The paths below are for a copy in `app/code`. After a Composer install, use `vendor/magetips/module-odoo` instead.
-
-Unit tests, from the Magento root:
-
-```bash
-vendor/bin/phpunit -c dev/tests/unit/phpunit.xml.dist app/code/MageTips/Odoo/Test/Unit
-```
-
-Integration tests install Magento into their own database. Copy
-`dev/tests/integration/etc/install-config-mysql.php.dist` to `install-config-mysql.php`, point it at an empty
-database (never the shop's one: it is wiped) and a separate RabbitMQ vhost, then:
-
-```bash
-cd dev/tests/integration
-php ../../../vendor/bin/phpunit -c phpunit.xml.dist ../../../app/code/MageTips/Odoo/Test/Integration
-```
-
-Odoo is replaced by a fake in these tests, so no Odoo server is needed.
-
-## Code layout
-
-| Folder | What is in it |
+| Status | Meaning |
 |---|---|
-| `Service/` | Business logic: export and cancel, stock and shipment import, Odoo client |
-| `Queue/` | Publishers, and thin consumers that receive their service as a proxy |
-| `Mapper/`, `Data/` | Objects in, objects out: Magento records to Odoo payloads and queue messages |
-| `Validator/` | Checks before an order is queued and before a message is used |
-| `Exception/` | One exception per domain; each is either permanent or temporary |
-| `Observer/`, `Cron/`, `Console/`, `Controller/`, `Ui/` | Entry points |
-| `Api/`, `Data/`, `Repository/` | Interfaces, data objects and repositories of the stored records |
-| `Model/` | Models, resource models and collections only |
-| `System/`, `Logger/` | Configuration and logging |
+| `pending` for long | Cron or the consumer is not running |
+| `retry` | Temporary problem, it will try again |
+| `dead` | Fix the cause shown in the row, then **Replay** |
+
+## Settings
+
+| Setting | Notes |
+|---|---|
+| Enable order export to Odoo | Main switch; product and stock export need it too |
+| Order statuses to export | Empty: every order when placed. Otherwise the first time it reaches one |
+| Odoo version, URI, database, API key | Version is not detected. Use HTTPS. 17 and 18 also need **Odoo login** |
+| Stock direction | Off, Odoo → Magento, or Magento → Odoo |
+| Magento inventory source / Odoo stock location | What is synced. The location is for Magento → Odoo |
+| Import shipments from Odoo | Validated deliveries become Magento shipments |
+| SKU for shipping / discount lines | Service products in Odoo |
+| Tax mapping | Optional, `percent:Odoo tax ID`, for example `19:5,7:6` |
+| Payments to create in Odoo | See [Payment methods](#payment-methods) |
+| Send products to Odoo | First load: `magetips:odoo:product:export --all` |
+| Send credit memos to Odoo | Draft credit note, refund payment and return receipt |
+| Retry delays | Seconds, one per retry |
+| Debug logging | Every API call, personal data masked. Switch off after use |
+| Stored payloads | Keep sent and received data for some days (default 30) |
+
+## Payment methods
+
+**Add one (no code):** under **Payments to create in Odoo** press **Add payment method**, pick the Magento method and
+enter the *short code* of an Odoo bank or cash journal. Save.
+
+- Orders paid with it get a **draft** payment for the order total. Finance checks and posts it.
+- Nothing is checked with the gateway, so export only statuses that mean "paid".
+- Leave out methods that are paid later.
+
+**Add gateway details (code):** to send, for example, your gateway's reference, write a mapper in your own module:
+
+```php
+use Magento\Sales\Api\Data\OrderInterface;
+use MageTips\Odoo\Data\Odoo\TenderLine;
+use MageTips\Odoo\Mapper\Payment\DefaultPaymentMapper;
+use MageTips\Odoo\Mapper\Payment\PaymentMapperInterface;
+
+class MyGatewayPaymentMapper implements PaymentMapperInterface
+{
+    public function __construct(private readonly DefaultPaymentMapper $defaultMapper)
+    {
+    }
+
+    public function map(OrderInterface $order): TenderLine
+    {
+        $line = $this->defaultMapper->map($order);
+        $reference = $order->getPayment()->getAdditionalInformation('gateway_reference');
+        $line->setTransactionId($reference ?: null);
+
+        return $line;
+    }
+}
+```
+
+and register it for the payment method code in your `etc/di.xml`:
+
+```xml
+<type name="MageTips\Odoo\Mapper\Payment\PaymentMapperPool">
+    <arguments>
+        <argument name="paymentMappers" xsi:type="array">
+            <item name="my_gateway" xsi:type="object">Vendor\Module\Mapper\MyGatewayPaymentMapper</item>
+        </argument>
+    </arguments>
+</type>
+```
+
+The method still needs its journal in the settings. Custom mappers apply to order payments, not to refunds.
+
+## Admin pages
+
+All under **Sales → Operations**.
+
+![Admin menu](docs/images/admin-menu.png)
+
+### Field mapping
+
+Send extra Magento values to Odoo fields: one page each for orders, customers, billing and shipping addresses, order
+lines and products. Rows marked *Built in* are filled by the connector.
+
+![Order field mapping](docs/images/field-mapping.webp)
+
+- Set a mapping for all stores, a website or a store view; the most specific wins (products: all stores only).
+- Import and export as CSV. **Preview payload** shows what an order would send, without sending it.
+
+### Payloads
+
+See exactly what was sent, with personal data masked.
+
+![Stored payload](docs/images/payload.webp)
+
+## Good to know
+
+- **Refunds:** items refunded before shipping are taken off the Odoo order, even with credit memo export off. As in
+  Magento, a refund counts against shipped items first. If Odoo had not invoiced the order yet, delete the draft
+  credit note.
+- **Returns:** a return receipt is created only for "Return to Stock" in the admin, and not with stock direction
+  Magento → Odoo.
+- **Cancellations:** if Odoo already delivered the order, handle it there as a return.
+- **Products:** simple and virtual products only. Magento overwrites name, weight and price. Run the export command
+  after mass updates or imports.
+- **Stock, Magento → Odoo:** simple storable products only, without lot or serial numbers.
+- **Totals:** a difference above 0.05 between Magento and Odoo is shown as a warning.
 
 ## Commands
 
-`magetips:odoo:status`, `magetips:odoo:mapping:fields <entity>` (order, customer, billing_address, shipping_address, order_line, product), `magetips:odoo:cleanup`, `magetips:odoo:requeue`, `magetips:odoo:inbound:poll`, `magetips:odoo:inbound:requeue`, `magetips:odoo:product:export`, `magetips:odoo:stock:export`
+All start with `bin/magento magetips:odoo:`
 
-## Logging
+| Command | Does |
+|---|---|
+| `status` | Overview of the queues |
+| `requeue` | Publishes waiting orders; `--replay=<order number>` replays a dead one |
+| `product:export` | `--all` or `--sku=` |
+| `stock:export` | Sends changed stock; `--all` sends everything |
+| `inbound:poll`, `inbound:requeue` | Fetch from Odoo now, retry failed imports |
+| `mapping:fields <entity>` | Lists fields you can map |
+| `cleanup` | Deletes old payloads |
 
-The connector writes to its own file, `var/log/magetips_odoo.log`: errors (orders marked dead, failed stock or
-shipment changes), warnings (retries, totals that differ) and successful exports. Log lines are always in English.
-
-### Debug log
-
-Switch on **Debug logging** in the settings to write every Odoo call (request, response, status, duration) to
-`var/log/magetips_odoo_debug.log`. Text values are masked unless the field is known to hold no personal data;
-IDs, quantities, prices, SKUs and order numbers stay readable. The API key is never written. Odoo's error messages
-are kept with email addresses removed, so they can still contain a name. Switch it off after use: the file is not
-rotated by the module.
-
-## Languages
-
-English and German (`i18n/`). Messages in the export and inbound logs are stored as English text plus values and
-translated when they are shown, so an admin with a German account reads them in German. Rows written before this
-change stay in English.
+Log files: `var/log/magetips_odoo.log` and `var/log/magetips_odoo_debug.log`.
 
 ## Not supported yet
 
-- Currency conversion, gift cards, store credit, reward points and combined tax rates (totals are flagged as different).
-- Odoo fiscal positions; bundle products with dynamic price are untested.
-- Updating existing Odoo customers (matched by email); VAT numbers.
-- Return requests (RMA), exchanges, and linking a credit note to its Odoo invoice.
-- Waiting for payment before export.
-- Several warehouses: stock syncs one Magento source with Odoo's total (import) or one Odoo location (export).
-- Configurable, bundle and grouped parents, Odoo variants, product images and categories.
-- A list in the admin for products that failed to export.
-- A shipment that is replayed after a crash can ship a partly delivered order twice.
-- Very large backlogs: the poller reads all changes into memory, including on the first run.
+- Currency conversion, gift cards, store credit, reward points, combined tax rates, fiscal positions.
+- Updating existing Odoo customers, VAT numbers, waiting for payment before export.
+- RMA requests, exchanges, linking a credit note to its Odoo invoice.
+- Several warehouses; configurable, bundle and grouped parents; variants, images, categories.
+- Bundles with dynamic price are untested.
+- No admin list of failed product exports.
+- Very large import backlogs; a shipment replayed after a crash can ship a partial delivery twice.
+
+## For developers
+
+Code is split into `Service/`, `Mapper/`, `Validator/`, `Exception/`, `Queue/`, `Repository/` and the usual entry
+points. Unit tests run with Magento's `dev/tests/unit/phpunit.xml.dist`; integration tests use Magento's test
+framework on an empty database with a fake Odoo. Tests are in `Test/`.
+
+English and German are included.
 
 ## Licence
 
-Open Software License (OSL 3.0). See LICENSE.
+OSL 3.0, see [LICENSE](LICENSE).
