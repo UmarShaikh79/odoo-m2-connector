@@ -42,13 +42,14 @@ class StockSyncResource extends AbstractDb
         $condition = 'sent.sku IS NULL OR sent.quantity != item.quantity'
             . ' OR ' . $connection->quoteInto('sent.location != ?', $location)
             . ' OR (sent.last_error IS NOT NULL AND sent.updated_at < NOW() - INTERVAL 1 HOUR)';
+        $onlyIfDue = new \Zend_Db_Expr($condition);
         $select = $connection->select()
             ->from(['item' => $this->getTable('inventory_source_item')], ['sku', 'quantity'])
             ->join(['product' => $this->getTable('catalog_product_entity')], 'product.sku = item.sku', [])
             ->joinLeft(['sent' => $sent], 'sent.sku = item.sku', [])
             ->where('item.source_code = ?', $sourceCode)
             ->where('product.type_id = ?', Type::TYPE_SIMPLE)
-            ->where(new \Zend_Db_Expr($condition))
+            ->where($onlyIfDue)
             ->order('item.sku')
             ->limit($limit);
 

@@ -18,6 +18,7 @@ namespace MageTips\Odoo\Test\Unit\Validator;
 use Magento\Sales\Api\Data\OrderInterface;
 use MageTips\Odoo\System\Config;
 use MageTips\Odoo\Validator\PublishOrderValidator;
+use MageTips\Odoo\Validator\StoppedOrderValidator;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -51,7 +52,15 @@ class PublishOrderValidatorTest extends TestCase
         $config->method('isEnabled')->willReturn($enabled);
         $config->method('getExportStatuses')->willReturn($statuses);
 
-        return new PublishOrderValidator($config);
+        return new PublishOrderValidator($config, new StoppedOrderValidator());
+    }
+
+    public function testCancelledOrderIsNotSent(): void
+    {
+        $order = $this->order(7);
+        $order->method('getState')->willReturn('canceled');
+
+        $this->assertFalse($this->validator(true)->isValid($order));
     }
 
     private function order(int $id, string $status = 'pending'): OrderInterface

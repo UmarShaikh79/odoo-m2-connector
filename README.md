@@ -6,6 +6,7 @@ Queue-based connector between Magento 2 and Odoo 17, 18, 19 and 20.
 |---|---|---|
 | Magento → Odoo | Orders, customers and addresses, cancellations | Order placed → log row → queue → consumer |
 | Magento → Odoo | Draft payments, for the payment methods you choose | With the order |
+| Magento → Odoo | Credit memos as draft credit notes, refunds, returns, partial cancellations | Credit memo or order saved → queue → consumer |
 | Magento → Odoo | Products and prices | Product saved → queue → consumer |
 | Magento → Odoo, or back | Stock quantities (you choose the direction) | Cron |
 | Odoo → Magento | Shipments | Cron asks Odoo what changed → queue → consumer |
@@ -60,6 +61,7 @@ yourself, keep each one running with Supervisor or a similar tool:
 
 ```bash
 bin/magento queue:consumers:start magetips.odoo.order.export
+bin/magento queue:consumers:start magetips.odoo.adjustment.export
 bin/magento queue:consumers:start magetips.odoo.product.export
 bin/magento queue:consumers:start magetips.odoo.inbound.stock
 bin/magento queue:consumers:start magetips.odoo.inbound.shipment
@@ -75,7 +77,7 @@ bin/magento queue:consumers:start magetips.odoo.inbound.shipment
    | Orders, customers, cancellations | Sales / User |
    | Creating the `Magento <currency>` and price pricelists | Sales / Administrator |
    | Products | Right to create products (on 19: Products / Create) |
-   | Payments | Invoicing |
+   | Payments and credit notes | Invoicing |
    | Stock and shipments | Inventory / User |
 
 3. Signed in as that user, create an API key under **Account Security** in the profile.
@@ -97,6 +99,7 @@ Go to **Stores → Configuration → MageTips → Odoo Connector**.
    |---|---|
    | Order statuses to export | Empty: every order when it is placed |
    | Payments to create in Odoo | Payment method and Odoo journal code, see [Payments](#payments) |
+   | Send credit memos to Odoo | See [Refunds, returns and partial cancellations](#refunds-returns-and-partial-cancellations) |
    | Send products to Odoo | See [Products and prices](#products-and-prices) |
    | Stock direction | See [Stock and shipments](#stock-and-shipments) |
    | Import shipments from Odoo | Works without the order export switch, like stock import |
@@ -145,6 +148,33 @@ addresses are added under the company.
 
 A cancelled Magento order cancels the Odoo order. If it was not exported yet, it is never sent. If Odoo has already
 delivered it, the row is marked `dead` with that reason, for a person to handle as a return.
+
+## Refunds, returns and partial cancellations
+
+Turn on **Send credit memos to Odoo**. For every new credit memo the connector creates:
+
+- a **draft credit note** with the refunded products, shipping, discounts and adjustments, with the credit memo number
+  as reference and the Odoo order as origin. It is not tied to an invoice: Finance matches and posts it;
+- a **draft outgoing payment**, if the order's payment method is listed under **Payments to create in Odoo**;
+- a **return receipt** for items returned with "Return to Stock", up to what Odoo has delivered. The warehouse
+  validates it. None is created with stock direction **Magento to Odoo**, because Magento already sends the new
+  quantity and the items would be counted twice.
+
+When part of an order is cancelled, the quantities and discounts of the Odoo order are lowered and the draft payment
+is corrected. This needs no setting. It stops if Odoo has already delivered more than is left.
+
+Both wait for the order to be in Odoo. Failed entries are under **Sales → Operations → Odoo Refund Log**, where they
+can be replayed. Magento Open Source has no return requests (RMA), so a return starts from the credit memo. "Return to
+Stock" is read when the credit memo is made in the admin; refunds through the web API create no return receipt.
+
+Items refunded before they were shipped are taken off the Odoo sales order, so the warehouse does not send them. This works with **Send credit memos to Odoo** off as well. As in Magento, a refund counts against shipped items first. If Odoo had not invoiced the order yet, its later invoice already leaves these items out, so delete the draft credit note.
+
+Cancelled orders, and orders closed by a full refund, are never created in Odoo as new sales, also not by a retry or a replay.
+
+## Order history
+
+Each export, failure, cancellation and credit memo adds a note to the order's history. Customers don't see these notes
+and get no email.
 
 ## Products and prices
 
@@ -294,7 +324,7 @@ change stay in English.
 - Currency conversion, gift cards, store credit, reward points and combined tax rates (totals are flagged as different).
 - Odoo fiscal positions; bundle products with dynamic price are untested.
 - Updating existing Odoo customers (matched by email); VAT numbers.
-- Returns, credit notes, and cancelling only part of an order.
+- Return requests (RMA), exchanges, and linking a credit note to its Odoo invoice.
 - Waiting for payment before export.
 - Several warehouses: stock syncs one Magento source with Odoo's total (import) or one Odoo location (export).
 - Configurable, bundle and grouped parents, Odoo variants, product images and categories.

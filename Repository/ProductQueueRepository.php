@@ -15,27 +15,34 @@ declare(strict_types=1);
 
 namespace MageTips\Odoo\Repository;
 
+use MageTips\Odoo\Api\Data\ProductQueueInterface;
 use MageTips\Odoo\Api\ProductQueueRepositoryInterface;
-use MageTips\Odoo\Data\ProductQueue;
-use MageTips\Odoo\Model\ResourceModel\ProductQueueResource;
+use MageTips\Odoo\Repository\Service\ChangeProductQueueService;
+use MageTips\Odoo\Repository\Service\GetProductQueueService;
 
 /**
- * Stores the export queue of products.
+ * Queue of products to export.
  *
  * @since 1.0.0
  */
 class ProductQueueRepository implements ProductQueueRepositoryInterface
 {
-    /** @var \MageTips\Odoo\Model\ResourceModel\ProductQueueResource */
-    private $resource;
+    /** @var \MageTips\Odoo\Repository\Service\GetProductQueueService */
+    private $getService;
+
+    /** @var \MageTips\Odoo\Repository\Service\ChangeProductQueueService */
+    private $changeService;
 
     /**
-     * @param \MageTips\Odoo\Model\ResourceModel\ProductQueueResource $resource
+     * @param GetProductQueueService $getService
+     * @param ChangeProductQueueService $changeService
      */
     public function __construct(
-        ProductQueueResource $resource
+        GetProductQueueService $getService,
+        ChangeProductQueueService $changeService
     ) {
-        $this->resource = $resource;
+        $this->getService = $getService;
+        $this->changeService = $changeService;
     }
 
     /**
@@ -43,7 +50,7 @@ class ProductQueueRepository implements ProductQueueRepositoryInterface
      */
     public function register(int $productId, string $sku): void
     {
-        $this->resource->upsert($productId, $sku);
+        $this->changeService->register($productId, $sku);
     }
 
     /**
@@ -51,17 +58,15 @@ class ProductQueueRepository implements ProductQueueRepositoryInterface
      */
     public function claim(int $productId, int $staleMinutes): bool
     {
-        return $this->resource->claim($productId, $staleMinutes);
+        return $this->changeService->claim($productId, $staleMinutes);
     }
 
     /**
      * @inheritdoc
      */
-    public function getByProductId(int $productId): ProductQueue
+    public function getByProductId(int $productId): ProductQueueInterface
     {
-        $record = new ProductQueue($this->resource->fetchByProductId($productId));
-
-        return $record;
+        return $this->getService->getByProductId($productId);
     }
 
     /**
@@ -69,12 +74,7 @@ class ProductQueueRepository implements ProductQueueRepositoryInterface
      */
     public function finish(int $productId, string $status, ?string $error = null, int $delaySeconds = 0): void
     {
-        $nextAttempt = $delaySeconds ? gmdate('Y-m-d H:i:s', time() + $delaySeconds) : null;
-        $this->resource->updateProcessing($productId, [
-            'status' => $status,
-            'last_error' => $error,
-            'next_attempt_at' => $nextAttempt,
-        ]);
+        $this->changeService->finish($productId, $status, $error, $delaySeconds);
     }
 
     /**
@@ -82,6 +82,6 @@ class ProductQueueRepository implements ProductQueueRepositoryInterface
      */
     public function getDueIds(int $staleMinutes, int $limit): array
     {
-        return $this->resource->fetchDueIds($staleMinutes, $limit);
+        return $this->getService->getDueIds($staleMinutes, $limit);
     }
 }

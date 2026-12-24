@@ -22,6 +22,7 @@ use MageTips\Odoo\Api\MessageLogRepositoryInterface;
 use MageTips\Odoo\Data\MessageLog;
 use MageTips\Odoo\Exception\PermanentException;
 use MageTips\Odoo\Exception\TransientException;
+use MageTips\Odoo\Service\Export\History\AddOrderNoteService;
 use MageTips\Odoo\Service\Export\Order\CancelOrderService;
 use MageTips\Odoo\Service\Export\Order\ExportOrderService;
 use MageTips\Odoo\Service\Export\Order\HandleExportFailureService;
@@ -30,6 +31,7 @@ use MageTips\Odoo\Service\Export\Queue\OrderQueueService;
 use MageTips\Odoo\Service\Message\MessageFormatter;
 use MageTips\Odoo\System\Config;
 use PHPUnit\Framework\TestCase;
+use MageTips\Odoo\Validator\StoppedOrderValidator;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -37,6 +39,8 @@ use Psr\Log\LoggerInterface;
  */
 class ProcessOrderExportServiceTest extends TestCase
 {
+    /** @var \Magento\Sales\Api\Data\OrderInterface&\PHPUnit\Framework\MockObject\Stub */
+    private $order;
 
     /**
      * @var OrderQueueService&\PHPUnit\Framework\MockObject\MockObject
@@ -60,6 +64,11 @@ class ProcessOrderExportServiceTest extends TestCase
     private MessageFormatter $message;
 
     /**
+     * @var AddOrderNoteService&\PHPUnit\Framework\MockObject\MockObject
+     */
+    private $addNote;
+
+    /**
      * @var ProcessOrderExportService
      */
     private ProcessOrderExportService $service;
@@ -67,13 +76,15 @@ class ProcessOrderExportServiceTest extends TestCase
     protected function setUp(): void
     {
         $this->log = $this->createMock(OrderQueueService::class);
+        $this->addNote = $this->createMock(AddOrderNoteService::class);
         $this->repository = $this->createStub(MessageLogRepositoryInterface::class);
         $this->exporter = $this->createMock(ExportOrderService::class);
         $this->canceller = $this->createMock(CancelOrderService::class);
         $config = $this->createStub(Config::class);
         $config->method('getRetryDelays')->willReturn([60, 300]);
         $orders = $this->createStub(OrderRepositoryInterface::class);
-        $orders->method('get')->willReturn($this->createStub(OrderInterface::class));
+        $this->order = $this->createStub(OrderInterface::class);
+        $orders->method('get')->willReturn($this->order);
         $this->message = new MessageFormatter(new Placeholder());
         $logger = $this->createStub(LoggerInterface::class);
         $this->service = new ProcessOrderExportService(
@@ -83,9 +94,11 @@ class ProcessOrderExportServiceTest extends TestCase
             $this->canceller,
             $orders,
             $config,
-            new HandleExportFailureService($this->log, $logger, $this->message),
+            new HandleExportFailureService($this->log, $logger, $this->message, $this->addNote),
             $logger,
-            $this->message
+            $this->message,
+            $this->addNote,
+            new StoppedOrderValidator()
         );
     }
 
@@ -102,11 +115,36 @@ class ProcessOrderExportServiceTest extends TestCase
         $this->service->execute(7);
     }
 
+    public function testClosedOrderIsNotSent(): void
+    {
+        $this->claimed(1);
+        $this->order->method('getState')->willReturn('closed');
+        $this->exporter->expects($this->never())->method('execute');
+        $this->canceller->expects($this->once())->method('execute');
+        $this->log->expects($this->once())->method('markCancelled')->with(7, 1);
+
+        $this->service->execute(7);
+    }
+
+    public function testOrderCancelledWithoutTheObserverIsNotSent(): void
+    {
+        $this->claimed(1);
+        $this->order->method('getState')->willReturn('canceled');
+        $this->exporter->expects($this->never())->method('execute');
+        $this->canceller->expects($this->once())->method('execute');
+
+        $this->service->execute(7);
+    }
+
     public function testSuccessIsRecorded(): void
     {
         $this->claimed(1);
         $this->exporter->method('execute')->willReturn(55);
         $this->log->expects($this->once())->method('markSuccess')->with(7, 55, 1);
+        $this->addNote->expects($this->once())->method('execute')->with(
+            7,
+            $this->callback(static fn ($note): bool => (string)$note === 'Exported to Odoo (ID 55)')
+        );
         $this->service->execute(7);
     }
 

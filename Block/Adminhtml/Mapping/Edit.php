@@ -106,6 +106,6 @@ class Edit extends Container
 
         $scope = $this->scopeMapper->map($this->getRequest());
 
-        return $mapping->getScope() === $scope->getScope() && $mapping->getScopeId() === $scope->getScopeId();
+        return $scope->isLevelOf($mapping);
     }
 }

@@ -16,6 +16,7 @@ declare(strict_types=1);
 namespace MageTips\Odoo\Data\Mapping;
 
 use Magento\Framework\Api\AbstractSimpleObject;
+use MageTips\Odoo\Api\Data\MappingInterface;
 
 /**
  * The store level being edited.
@@ -67,5 +68,20 @@ class Scope extends AbstractSimpleObject
     public function setScopeId(int $scopeId): void
     {
         $this->setData(self::SCOPE_ID, $scopeId);
+    }
+
+    /**
+     * Was the mapping saved on this level, not inherited from a higher one?
+     *
+     * @param MappingInterface $mapping
+     * @return bool
+     */
+    public function isLevelOf(MappingInterface $mapping): bool
+    {
+        if ($mapping->getScope() !== $this->getScope()) {
+            return false;
+        }
+
+        return $mapping->getScopeId() === $this->getScopeId();
     }
 }

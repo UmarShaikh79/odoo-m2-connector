@@ -35,7 +35,7 @@ class GridRowMapper
     public function map(MappingInterface $mapping, Scope $scope): array
     {
         $isFixed = $mapping->getSourceType() === MappingInterface::SOURCE_STATIC;
-        $isOwnLevel = $mapping->getScope() === $scope->getScope() && $mapping->getScopeId() === $scope->getScopeId();
+        $isOwnLevel = $scope->isLevelOf($mapping);
 
         return [
             'row_id' => (string)$mapping->getEntityId(),

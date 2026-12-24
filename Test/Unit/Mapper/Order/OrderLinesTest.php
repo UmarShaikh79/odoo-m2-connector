@@ -22,6 +22,7 @@ use MageTips\Odoo\Mapper\Order\DiscountLineMapper;
 use MageTips\Odoo\Mapper\Order\OrderLinesMapper;
 use MageTips\Odoo\Mapper\Order\ProductLineMapper;
 use MageTips\Odoo\Mapper\Order\ShippingLineMapper;
+use MageTips\Odoo\Mapper\Order\TaxPercentMapper;
 use MageTips\Odoo\Service\Mapping\ApplyMappingsService;
 use MageTips\Odoo\Service\Odoo\GetProductIdService;
 use MageTips\Odoo\Service\Odoo\GetTaxService;
@@ -92,7 +93,8 @@ class OrderLinesTest extends TestCase
         $mapper = new OrderLinesMapper(
             new ProductLineMapper($productId, $taxes, $this->createStub(ApplyMappingsService::class)),
             new ShippingLineMapper($productId, $taxes, $config),
-            new DiscountLineMapper($productId, $taxes, $config)
+            new DiscountLineMapper($productId, $taxes, $config),
+            new TaxPercentMapper()
         );
         $lines = [];
         foreach ($mapper->map($order) as $line) {

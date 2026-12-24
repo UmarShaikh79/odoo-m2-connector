@@ -22,6 +22,7 @@ use MageTips\Odoo\Mapper\Payment\PaymentPayloadMapper;
 use MageTips\Odoo\Mapper\Payment\TenderLinesMapper;
 use MageTips\Odoo\Service\Export\Payment\CancelPaymentService;
 use MageTips\Odoo\Service\Export\Payment\ExportPaymentService;
+use MageTips\Odoo\Service\Export\Payment\ResolveJournalService;
 use MageTips\Odoo\Service\Export\Price\ResolveCurrencyService;
 use MageTips\Odoo\Service\Odoo\OdooClient;
 use MageTips\Odoo\Service\Payload\StorePayloadService;
@@ -91,7 +92,8 @@ class PaymentServicesTest extends TestCase
             new PaymentPayloadMapper($config),
             $config,
             $this->createStub(StorePayloadService::class),
-            new ResolveCurrencyService($odoo)
+            new ResolveCurrencyService($odoo),
+            new ResolveJournalService($odoo)
         );
 
         $service->execute($this->createStub(OrderInterface::class), 7);

@@ -96,8 +96,9 @@ class MappingValidator
         }
 
         $isDefault = $mapping->getScope() === 'default';
-        if (!$isDefault && $mapping->getEntityType() === MappingInterface::PRODUCT) {
-            throw new MappingException(__('Product mappings work on the default level only'));
+        $isProduct = $mapping->getEntityType() === MappingInterface::PRODUCT;
+        if ($isProduct) {
+            $this->validateProductLevel($isDefault);
         }
 
         $hasId = (int)$mapping->getScopeId() > 0;
@@ -178,5 +179,21 @@ class MappingValidator
         }
 
         throw new MappingException(__('Unknown value for "send on": %1', $mapping->getSendOn()));
+    }
+
+    /**
+     * Products have one value for all stores.
+     *
+     * @param bool $isDefault
+     * @return void
+     * @throws MappingException
+     */
+    private function validateProductLevel(bool $isDefault): void
+    {
+        if ($isDefault) {
+            return;
+        }
+
+        throw new MappingException(__('Product mappings work on the default level only'));
     }
 }

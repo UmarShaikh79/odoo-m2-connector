@@ -78,6 +78,10 @@ class FilterGridRowsService
         $needle = substr((string)$filter->getValue(), 1, -1);
         $needle = strtr($needle, ['\\%' => '%', '\\_' => '_', '\\\\' => '\\']);
 
-        return $needle === '' || stripos($value, $needle) !== false;
+        if ($needle === '') {
+            return true;
+        }
+
+        return stripos($value, $needle) !== false;
     }
 }

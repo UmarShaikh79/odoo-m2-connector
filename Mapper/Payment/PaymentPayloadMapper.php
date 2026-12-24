@@ -56,12 +56,18 @@ class PaymentPayloadMapper
      * @param int $partnerId
      * @param int $journalId
      * @param int $currencyId
+     * @param string $type inbound, or outbound for a refund
      * @return array
      */
-    public function map(TenderLine $line, int $partnerId, int $journalId, int $currencyId): array
-    {
+    public function map(
+        TenderLine $line,
+        int $partnerId,
+        int $journalId,
+        int $currencyId,
+        string $type = 'inbound'
+    ): array {
         return [
-            'payment_type' => 'inbound',
+            'payment_type' => $type,
             'partner_type' => 'customer',
             'partner_id' => $partnerId,
             'journal_id' => $journalId,

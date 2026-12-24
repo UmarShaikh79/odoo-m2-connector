@@ -18,6 +18,7 @@ namespace MageTips\Odoo\Test\Unit\Validator;
 use Magento\Sales\Model\Order;
 use MageTips\Odoo\System\Config;
 use MageTips\Odoo\Validator\OrderStatusChangeValidator;
+use MageTips\Odoo\Validator\StoppedOrderValidator;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -36,7 +37,23 @@ class OrderStatusChangeValidatorTest extends TestCase
         $order->method('getStatus')->willReturn($status);
         $order->method('dataHasChangedFor')->willReturn($changed);
 
-        $this->assertSame($valid, (new OrderStatusChangeValidator($config))->isValid($order));
+        $validator = new OrderStatusChangeValidator($config, new StoppedOrderValidator());
+
+        $this->assertSame($valid, $validator->isValid($order));
+    }
+
+    public function testClosedOrderIsNotSentEvenWhenClosedIsSelected(): void
+    {
+        $config = $this->createStub(Config::class);
+        $config->method('isEnabled')->willReturn(true);
+        $config->method('getExportStatuses')->willReturn(['closed']);
+        $order = $this->createStub(Order::class);
+        $order->method('getState')->willReturn(Order::STATE_CLOSED);
+        $order->method('getStatus')->willReturn('closed');
+        $order->method('dataHasChangedFor')->willReturn(true);
+        $validator = new OrderStatusChangeValidator($config, new StoppedOrderValidator());
+
+        $this->assertFalse($validator->isValid($order));
     }
 
     public static function cases(): array

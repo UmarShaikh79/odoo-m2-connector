@@ -74,7 +74,7 @@ class PriceRulesMapper
 
         $rules = [$this->createRule($product, $storeId, $all, $currencyCode, $base, 0.0)];
         $special = (float)$product->getSpecialPrice();
-        if ($special > 0 && $special < $base) {
+        if ($this->isDiscount($special, $base)) {
             $rule = $this->createRule($product, $storeId, $all, $currencyCode, $special, 0.0);
             $from = $product->getSpecialFromDate();
             $to = $product->getSpecialToDate();
@@ -154,5 +154,21 @@ class PriceRulesMapper
         $rule->setMinQuantity($quantity);
 
         return $rule;
+    }
+
+    /**
+     * Is this a real special price below the normal one?
+     *
+     * @param float $special
+     * @param float $base
+     * @return bool
+     */
+    private function isDiscount(float $special, float $base): bool
+    {
+        if ($special <= 0) {
+            return false;
+        }
+
+        return $special < $base;
     }
 }

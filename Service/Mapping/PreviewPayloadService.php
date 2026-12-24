@@ -19,6 +19,7 @@ use Magento\Framework\Api\SearchCriteriaBuilder;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Sales\Api\Data\OrderInterface;
 use Magento\Sales\Api\OrderRepositoryInterface;
+use MageTips\Odoo\Exception\OrderExportException;
 use MageTips\Odoo\Api\Data\MappingInterface;
 use MageTips\Odoo\Data\Mapping\PayloadPreview;
 use MageTips\Odoo\Data\Odoo\CustomerIds;
@@ -101,7 +102,8 @@ class PreviewPayloadService
         $order = $this->getOrder($incrementId);
         $lines = $this->linesMapper->map($order);
         // The customer is only looked up or created during the export itself.
-        $saleOrder = $this->saleOrderMapper->map($order, new CustomerIds(), $lines);
+        $noCustomer = new CustomerIds();
+        $saleOrder = $this->saleOrderMapper->map($order, $noCustomer, $lines);
         // A preview creates nothing: the pricelist is shown once an export has made it.
         $saleOrder->setPricelistId($this->resolvePricelist->find((string)$order->getOrderCurrencyCode()) ?: null);
         $later = (string)__('(set during export)');
@@ -161,7 +163,7 @@ class PreviewPayloadService
         $criteria = $this->criteriaBuilder->create();
         $orders = $this->orderRepository->getList($criteria)->getItems();
         if (!$orders) {
-            throw new LocalizedException(__('There is no order %1', $incrementId));
+            throw new OrderExportException(__('There is no order %1', $incrementId));
         }
 
         return reset($orders);

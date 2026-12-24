@@ -15,7 +15,7 @@ declare(strict_types=1);
 
 namespace MageTips\Odoo\Api;
 
-use MageTips\Odoo\Data\ProductQueue;
+use MageTips\Odoo\Api\Data\ProductQueueInterface;
 
 /**
  * The export queue of products (outbox).
@@ -53,9 +53,9 @@ interface ProductQueueRepositoryInterface
      * Get one row.
      *
      * @param int $productId
-     * @return ProductQueue
+     * @return ProductQueueInterface
      */
-    public function getByProductId(int $productId): ProductQueue;
+    public function getByProductId(int $productId): ProductQueueInterface;
 
     /**
      * Save the result of an attempt. Ignored if the product changed again meanwhile.

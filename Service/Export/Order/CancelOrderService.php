@@ -55,10 +55,10 @@ class CancelOrderService
      * Cancel the order, unless Odoo has already delivered it.
      *
      * @param string $incrementId
-     * @return void
+     * @return int Number of Odoo orders cancelled
      * @throws OrderCancelException
      */
-    public function execute(string $incrementId): void
+    public function execute(string $incrementId): int
     {
         $orders = $this->odoo->call('sale.order', 'search_read', [
             'domain' => [['client_order_ref', '=', $incrementId], ['state', '!=', 'cancel']],
@@ -78,6 +78,8 @@ class CancelOrderService
 
         // After the orders: a delivered order stops above and keeps its payment.
         $this->cancelPayment->execute($incrementId);
+
+        return count($orders);
     }
 
     /**

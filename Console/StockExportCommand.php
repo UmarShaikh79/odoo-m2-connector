@@ -73,7 +73,7 @@ class StockExportCommand extends Command
      */
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        if (!$this->config->isEnabled() || !$this->config->isStockExportEnabled()) {
+        if (!$this->isTurnedOn()) {
             $output->writeln('<error>Turn on the connector and set the stock direction to Magento to Odoo.</error>');
 
             return Command::FAILURE;
@@ -98,5 +98,19 @@ class StockExportCommand extends Command
         $output->writeln(sprintf('<info>%d SKU(s) handled. Failures are in the log.</info>', $total));
 
         return Command::SUCCESS;
+    }
+
+    /**
+     * Are the connector and the stock export both on?
+     *
+     * @return bool
+     */
+    private function isTurnedOn(): bool
+    {
+        if (!$this->config->isEnabled()) {
+            return false;
+        }
+
+        return $this->config->isStockExportEnabled();
     }
 }

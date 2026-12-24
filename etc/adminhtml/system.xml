@@ -96,6 +96,11 @@
                     <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
                     <comment>Simple and virtual products, with their prices, on every save. Magento wins: the name, weight and price in Odoo are overwritten. For the first load run bin/magento magetips:odoo:product:export --all.</comment>
                 </field>
+                <field id="creditmemo_export" translate="label comment" type="select" sortOrder="49" showInDefault="1">
+                    <label>Send credit memos to Odoo</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment>Each credit memo becomes a draft credit note, with a draft outgoing payment for the payment methods above. Items returned to stock get a return receipt in Odoo, unless Magento owns the stock. Items refunded before shipping are always taken off the Odoo order, also when this is No.</comment>
+                </field>
                 <field id="retry_delays" translate="label comment" type="text" sortOrder="50" showInDefault="1">
                     <label>Retry delays (seconds, comma separated)</label>
                     <comment>One entry per retry. After the last retry the order goes to dead letter.</comment>

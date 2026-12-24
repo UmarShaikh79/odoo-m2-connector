@@ -16,34 +16,27 @@ declare(strict_types=1);
 namespace MageTips\Odoo\Data;
 
 use Magento\Framework\Api\AbstractSimpleObject;
+use MageTips\Odoo\Api\Data\ProductQueueInterface;
 
 /**
- * The export state of one product.
+ * One queued product.
  *
  * @since 1.0.0
  */
-class ProductQueue extends AbstractSimpleObject
+class ProductQueue extends AbstractSimpleObject implements ProductQueueInterface
 {
-    private const PRODUCT_ID = 'product_id';
-    private const SKU = 'sku';
-    private const STATUS = 'status';
-    private const ATTEMPTS = 'attempts';
-
     /**
-     * Get the product ID.
-     *
-     * @return int|null
+     * @inheritdoc
      */
     public function getProductId(): ?int
     {
-        return $this->_get(self::PRODUCT_ID);
+        $value = $this->_get(self::PRODUCT_ID);
+
+        return $value === null ? null : (int)$value;
     }
 
     /**
-     * Set the product ID.
-     *
-     * @param int|null $productId
-     * @return void
+     * @inheritdoc
      */
     public function setProductId(?int $productId): void
     {
@@ -51,20 +44,17 @@ class ProductQueue extends AbstractSimpleObject
     }
 
     /**
-     * Get the SKU.
-     *
-     * @return string|null
+     * @inheritdoc
      */
     public function getSku(): ?string
     {
-        return $this->_get(self::SKU);
+        $value = $this->_get(self::SKU);
+
+        return $value === null ? null : (string)$value;
     }
 
     /**
-     * Set the SKU.
-     *
-     * @param string|null $sku
-     * @return void
+     * @inheritdoc
      */
     public function setSku(?string $sku): void
     {
@@ -72,20 +62,17 @@ class ProductQueue extends AbstractSimpleObject
     }
 
     /**
-     * Get the state.
-     *
-     * @return string|null
+     * @inheritdoc
      */
     public function getStatus(): ?string
     {
-        return $this->_get(self::STATUS);
+        $value = $this->_get(self::STATUS);
+
+        return $value === null ? null : (string)$value;
     }
 
     /**
-     * Set the state.
-     *
-     * @param string|null $status
-     * @return void
+     * @inheritdoc
      */
     public function setStatus(?string $status): void
     {
@@ -93,20 +80,17 @@ class ProductQueue extends AbstractSimpleObject
     }
 
     /**
-     * Get the attempts so far.
-     *
-     * @return int|null
+     * @inheritdoc
      */
     public function getAttempts(): ?int
     {
-        return $this->_get(self::ATTEMPTS);
+        $value = $this->_get(self::ATTEMPTS);
+
+        return $value === null ? null : (int)$value;
     }
 
     /**
-     * Set the attempts so far.
-     *
-     * @param int|null $attempts
-     * @return void
+     * @inheritdoc
      */
     public function setAttempts(?int $attempts): void
     {

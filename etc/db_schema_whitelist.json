@@ -81,5 +81,63 @@
             "PRIMARY": true,
             "UNQ_32C17FC5719ED1E43584012EF224E2B9": true
         }
+    },
+    "magetips_odoo_product_queue": {
+        "column": {
+            "entity_id": true,
+            "product_id": true,
+            "sku": true,
+            "status": true,
+            "attempts": true,
+            "last_error": true,
+            "next_attempt_at": true,
+            "created_at": true,
+            "updated_at": true
+        },
+        "index": {
+            "MAGETIPS_ODOO_PRODUCT_QUEUE_STATUS_NEXT_ATTEMPT_AT": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "MAGETIPS_ODOO_PRODUCT_QUEUE_PRODUCT_ID": true
+        }
+    },
+    "magetips_odoo_stock_sync": {
+        "column": {
+            "entity_id": true,
+            "sku": true,
+            "quantity": true,
+            "location": true,
+            "last_error": true,
+            "updated_at": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "MAGETIPS_ODOO_STOCK_SYNC_SKU": true
+        }
+    },
+    "magetips_odoo_adjustment_queue": {
+        "column": {
+            "entity_id": true,
+            "type": true,
+            "source_id": true,
+            "order_id": true,
+            "reference": true,
+            "state_key": true,
+            "return_items": true,
+            "status": true,
+            "attempts": true,
+            "last_error": true,
+            "next_attempt_at": true,
+            "created_at": true,
+            "updated_at": true
+        },
+        "index": {
+            "MAGETIPS_ODOO_ADJUSTMENT_QUEUE_STATUS_NEXT_ATTEMPT_AT": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "MAGETIPS_ODOO_ADJUSTMENT_QUEUE_TYPE_SOURCE_ID": true
+        }
     }
 }

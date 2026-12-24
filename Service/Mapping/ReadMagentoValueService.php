@@ -105,7 +105,15 @@ class ReadMagentoValueService
     {
         $value = $product->getData($code);
         $attribute = $product->getResource()->getAttribute($code);
-        if ($value === null || !$attribute || !$attribute->usesSource()) {
+        if ($value === null) {
+            return $value;
+        }
+
+        if (!$attribute) {
+            return $value;
+        }
+
+        if (!$attribute->usesSource()) {
             return $value;
         }
 
@@ -160,7 +168,11 @@ class ReadMagentoValueService
     private function readExtension(?object $attributes, string $code)
     {
         $getter = 'get' . str_replace('_', '', ucwords($code, '_'));
-        if (!$attributes || !method_exists($attributes, $getter)) {
+        if (!$attributes) {
+            return null;
+        }
+
+        if (!method_exists($attributes, $getter)) {
             return null;
         }
 

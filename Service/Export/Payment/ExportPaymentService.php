@@ -55,6 +55,9 @@ class ExportPaymentService
     /** @var \MageTips\Odoo\Service\Export\Price\ResolveCurrencyService */
     private $resolveCurrency;
 
+    /** @var \MageTips\Odoo\Service\Export\Payment\ResolveJournalService */
+    private $resolveJournal;
+
     /**
      * @param OdooClient $odoo
      * @param TenderLinesMapper $tenderLines
@@ -62,6 +65,7 @@ class ExportPaymentService
      * @param Config $config
      * @param StorePayloadService $storePayload
      * @param ResolveCurrencyService $resolveCurrency
+     * @param ResolveJournalService $resolveJournal
      */
     public function __construct(
         OdooClient $odoo,
@@ -69,7 +73,8 @@ class ExportPaymentService
         PaymentPayloadMapper $payloadMapper,
         Config $config,
         StorePayloadService $storePayload,
-        ResolveCurrencyService $resolveCurrency
+        ResolveCurrencyService $resolveCurrency,
+        ResolveJournalService $resolveJournal
     ) {
         $this->odoo = $odoo;
         $this->tenderLines = $tenderLines;
@@ -77,6 +82,7 @@ class ExportPaymentService
         $this->config = $config;
         $this->storePayload = $storePayload;
         $this->resolveCurrency = $resolveCurrency;
+        $this->resolveJournal = $resolveJournal;
     }
 
     /**
@@ -107,7 +113,7 @@ class ExportPaymentService
             return;
         }
 
-        $journalId = $this->getJournalId($this->config->getPaymentJournals()[$line->getMethod()]);
+        $journalId = $this->resolveJournal->execute($this->config->getPaymentJournals()[$line->getMethod()]);
         $currencyId = $this->resolveCurrency->execute((string)$line->getCurrencyCode());
         // The customer of the Odoo order, which for a company buyer is not the buyer's own contact.
         $sale = $this->odoo->call('sale.order', 'read', ['ids' => [$saleId], 'fields' => ['partner_id']]);
@@ -117,25 +123,5 @@ class ExportPaymentService
         $number = (string)$line->getOrderNumber();
         $this->storePayload->execute('export', 'payment', $number, 'account.payment', $payload);
         $this->odoo->call('account.payment', 'create', ['vals_list' => [$payload]]);
-    }
-
-    /**
-     * Find the bank or cash journal by its short code.
-     *
-     * @param string $code
-     * @return int
-     * @throws PaymentException
-     */
-    private function getJournalId(string $code): int
-    {
-        $ids = $this->odoo->call('account.journal', 'search', [
-            'domain' => [['code', '=', $code], ['type', 'in', ['bank', 'cash']]],
-            'limit' => 1,
-        ]);
-        if (empty($ids)) {
-            throw new PaymentException(__('Odoo has no bank or cash journal with the code %1', $code));
-        }
-
-        return (int)$ids[0];
     }
 }

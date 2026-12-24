@@ -15,6 +15,8 @@ declare(strict_types=1);
 
 namespace MageTips\Odoo\Test\Integration\Service;
 
+use Magento\Sales\Api\OrderRepositoryInterface;
+use Magento\Sales\Model\Order;
 use Magento\TestFramework\Fixture\Config;
 use Magento\TestFramework\Fixture\DataFixture;
 use Magento\TestFramework\Fixture\DbIsolation;
@@ -149,6 +151,23 @@ class OrderExportTest extends AbstractOdooTestCase
         $record = $this->objectManager->create(MessageLogRepositoryInterface::class)->getByOrderId($orderId);
         $this->assertSame(MessageLogInterface::RETRY, $record->getStatus());
         $this->assertNotNull($record->getNextAttemptAt());
+    }
+
+    #[Config('magetips_odoo/general/enabled', '1', 'store', 'default')]
+    #[DataFixture('Magento/Sales/_files/order.php')]
+    public function testOrderCancelledBeforeTheExportIsNeverCreated(): void
+    {
+        $this->odoo->answerFrom('order_export');
+        $this->odoo->answer('sale.order.search_read', []);
+        $order = $this->loadOrder('100000001');
+        $order->setState(Order::STATE_CANCELED)->setStatus('canceled');
+        $this->objectManager->get(OrderRepositoryInterface::class)->save($order);
+
+        $orderId = $this->export();
+
+        $record = $this->objectManager->get(MessageLogRepositoryInterface::class)->getByOrderId($orderId);
+        $this->assertSame(MessageLogInterface::CANCELLED, $record->getStatus());
+        $this->assertSame([], $this->odoo->getCalls('sale.order.create'));
     }
 
     #[Config('magetips_odoo/general/enabled', '1', 'store', 'default')]

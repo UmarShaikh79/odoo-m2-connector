@@ -15,13 +15,16 @@ declare(strict_types=1);
 
 namespace MageTips\Odoo\Service\Export\Order;
 
+use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Sales\Api\OrderRepositoryInterface;
+use MageTips\Odoo\Service\Export\History\AddOrderNoteService;
 use MageTips\Odoo\Api\MessageLogRepositoryInterface;
 use MageTips\Odoo\Exception\PermanentException;
 use MageTips\Odoo\Exception\TransientException;
 use MageTips\Odoo\Service\Export\Queue\OrderQueueService;
 use MageTips\Odoo\Service\Message\MessageFormatter;
 use MageTips\Odoo\System\Config;
+use MageTips\Odoo\Validator\StoppedOrderValidator;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -58,6 +61,12 @@ class ProcessOrderExportService
     /** @var \MageTips\Odoo\Service\Message\MessageFormatter */
     private $formatter;
 
+    /** @var \MageTips\Odoo\Service\Export\History\AddOrderNoteService */
+    private $addNote;
+
+    /** @var \MageTips\Odoo\Validator\StoppedOrderValidator */
+    private $stoppedOrder;
+
     /**
      * @param OrderQueueService $queue
      * @param MessageLogRepositoryInterface $repository
@@ -68,6 +77,8 @@ class ProcessOrderExportService
      * @param HandleExportFailureService $failure
      * @param LoggerInterface $logger
      * @param MessageFormatter $formatter
+     * @param AddOrderNoteService $addNote
+     * @param StoppedOrderValidator $stoppedOrder
      */
     public function __construct(
         OrderQueueService $queue,
@@ -78,7 +89,9 @@ class ProcessOrderExportService
         Config $config,
         HandleExportFailureService $failure,
         LoggerInterface $logger,
-        MessageFormatter $formatter
+        MessageFormatter $formatter,
+        AddOrderNoteService $addNote,
+        StoppedOrderValidator $stoppedOrder
     ) {
         $this->queue = $queue;
         $this->repository = $repository;
@@ -89,6 +102,8 @@ class ProcessOrderExportService
         $this->failure = $failure;
         $this->logger = $logger;
         $this->formatter = $formatter;
+        $this->addNote = $addNote;
+        $this->stoppedOrder = $stoppedOrder;
     }
 
     /**
@@ -112,12 +127,36 @@ class ProcessOrderExportService
             return;
         }
 
-        if ($record->getCancelRequested()) {
+        // Also covers a cancellation the observer missed, for example while the connector was off.
+        $isCancel = (bool)$record->getCancelRequested();
+        if (!$isCancel) {
+            $isCancel = $this->isStopped($orderId);
+        }
+
+        if ($isCancel) {
             $this->cancel($orderId, (string)$record->getIncrementId(), $attempts, $delays);
             return;
         }
 
         $this->export($orderId, (string)$record->getIncrementId(), $attempts, $delays);
+    }
+
+    /**
+     * Is the order cancelled or closed in Magento?
+     *
+     * @param int $orderId
+     * @return bool
+     */
+    private function isStopped(int $orderId): bool
+    {
+        try {
+            $order = $this->orders->get($orderId);
+        } catch (NoSuchEntityException) {
+            // The export reports the missing order.
+            return false;
+        }
+
+        return $this->stoppedOrder->isStopped($order);
     }
 
     /**
@@ -165,12 +204,14 @@ class ProcessOrderExportService
         $warning = $this->exportOrder->getWarning();
         if (!$warning) {
             $this->queue->markSuccess($orderId, $odooId, $attempts);
+            $this->addNote->execute($orderId, __('Exported to Odoo (ID %1)', $odooId));
             $this->logger->info('exported', $context);
             return;
         }
 
         $this->queue->markSuccess($orderId, $odooId, $attempts, $this->formatter->encode($warning));
         $this->logger->warning($this->formatter->english($warning), $context);
+        $this->addNote->execute($orderId, __('Exported to Odoo (ID %1). %2', $odooId, $warning));
     }
 
     /**
@@ -185,7 +226,7 @@ class ProcessOrderExportService
     private function cancel(int $orderId, string $number, int $attempts, array $delays): void
     {
         try {
-            $this->cancelOrder->execute($number);
+            $cancelled = $this->cancelOrder->execute($number);
         } catch (TransientException $e) {
             $this->failure->retry($orderId, $attempts, $delays, $e, __('Cancel gave up after retries: %1'));
             return;
@@ -196,5 +237,9 @@ class ProcessOrderExportService
         }
 
         $this->queue->markCancelled($orderId, $attempts);
+        // An order that was never sent has nothing to report.
+        if ($cancelled) {
+            $this->addNote->execute($orderId, __('Cancelled in Odoo'));
+        }
     }
 }

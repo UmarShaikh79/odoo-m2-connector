@@ -99,7 +99,8 @@ class InboundPollCommand extends Command
                 $output->writeln('<comment>' . $text . '</comment>');
             }
 
-            if (!$skipStock && in_array($kind, ['all', 'stock'], true)) {
+            $stockKinds = $skipStock ? [] : ['all', 'stock'];
+            if (in_array($kind, $stockKinds, true)) {
                 $this->printResult($output, 'stock', $this->pollStock->execute());
             }
 

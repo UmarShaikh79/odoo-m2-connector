@@ -31,13 +31,19 @@ class OrderStatusChangeValidator
     /** @var \MageTips\Odoo\System\Config */
     private $config;
 
+    /** @var \MageTips\Odoo\Validator\StoppedOrderValidator */
+    private $stoppedOrder;
+
     /**
      * @param Config $config
+     * @param StoppedOrderValidator $stoppedOrder
      */
     public function __construct(
-        Config $config
+        Config $config,
+        StoppedOrderValidator $stoppedOrder
     ) {
         $this->config = $config;
+        $this->stoppedOrder = $stoppedOrder;
     }
 
     /**
@@ -52,8 +58,8 @@ class OrderStatusChangeValidator
             return false;
         }
 
-        // Cancellations have their own observer.
-        if ($order->getState() === Order::STATE_CANCELED) {
+        // Cancellations have their own observer; a fully refunded order is not a new sale.
+        if ($this->stoppedOrder->isStopped($order)) {
             return false;
         }
 

@@ -98,8 +98,8 @@ class PayloadMasker
         }
 
         // Before Odoo 18 a payment keeps the order number in "ref". Elsewhere "ref" can be personal.
-        if ($field === 'ref' && $model === 'account.payment') {
-            return true;
+        if ($field === 'ref') {
+            return $model === 'account.payment';
         }
 
         if ($field !== 'name') {

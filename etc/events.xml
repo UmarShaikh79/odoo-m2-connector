@@ -22,6 +22,10 @@
     <event name="sales_order_save_commit_after">
         <observer name="magetips_odoo_publish_order_on_status" instance="MageTips\Odoo\Observer\PublishOrderOnStatus"/>
         <observer name="magetips_odoo_cancel_order" instance="MageTips\Odoo\Observer\CancelOrder"/>
+        <observer name="magetips_odoo_partial_cancel" instance="MageTips\Odoo\Observer\QueuePartialCancel"/>
+    </event>
+    <event name="sales_order_creditmemo_save_commit_after">
+        <observer name="magetips_odoo_creditmemo" instance="MageTips\Odoo\Observer\QueueCreditmemo"/>
     </event>
     <event name="catalog_product_save_commit_after">
         <observer name="magetips_odoo_publish_product" instance="MageTips\Odoo\Observer\PublishProduct"/>

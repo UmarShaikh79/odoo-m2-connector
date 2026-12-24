@@ -25,4 +25,7 @@
     <topic name="magetips.odoo.product.export" request="string">
         <handler name="magetipsOdooProductExport" type="MageTips\Odoo\Queue\Consumer\ProductExportConsumer" method="process"/>
     </topic>
+    <topic name="magetips.odoo.adjustment.export" request="string">
+        <handler name="magetipsOdooAdjustmentExport" type="MageTips\Odoo\Queue\Consumer\AdjustmentExportConsumer" method="process"/>
+    </topic>
 </config>

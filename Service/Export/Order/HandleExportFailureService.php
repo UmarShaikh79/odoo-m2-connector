@@ -16,6 +16,7 @@ declare(strict_types=1);
 namespace MageTips\Odoo\Service\Export\Order;
 
 use Magento\Framework\Phrase;
+use MageTips\Odoo\Service\Export\History\AddOrderNoteService;
 use MageTips\Odoo\Exception\TransientException;
 use MageTips\Odoo\Service\Export\Queue\OrderQueueService;
 use MageTips\Odoo\Service\Message\MessageFormatter;
@@ -37,19 +38,25 @@ class HandleExportFailureService
     /** @var \MageTips\Odoo\Service\Message\MessageFormatter */
     private $formatter;
 
+    /** @var \MageTips\Odoo\Service\Export\History\AddOrderNoteService */
+    private $addNote;
+
     /**
      * @param OrderQueueService $queue
      * @param LoggerInterface $logger
      * @param MessageFormatter $formatter
+     * @param AddOrderNoteService $addNote
      */
     public function __construct(
         OrderQueueService $queue,
         LoggerInterface $logger,
-        MessageFormatter $formatter
+        MessageFormatter $formatter,
+        AddOrderNoteService $addNote
     ) {
         $this->queue = $queue;
         $this->logger = $logger;
         $this->formatter = $formatter;
+        $this->addNote = $addNote;
     }
 
     /**
@@ -92,5 +99,7 @@ class HandleExportFailureService
             ['order_id' => $orderId, 'attempt' => $attempts]
         );
         $this->queue->markDead($orderId, $attempts, $this->formatter->encode($reason));
+        $text = $reason instanceof \Throwable ? $reason->getMessage() : (string)$reason;
+        $this->addNote->execute($orderId, __('Odoo export failed: %1', $text));
     }
 }

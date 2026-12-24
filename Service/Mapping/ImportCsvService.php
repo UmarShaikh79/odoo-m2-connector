@@ -131,8 +131,10 @@ class ImportCsvService
             $updated += $current ? 1 : 0;
         }
 
-        if (!$errors && !$checkOnly) {
-            $this->save($mappings);
+        // All or nothing: one wrong line and nothing is saved.
+        $isAccepted = empty($errors);
+        if ($isAccepted) {
+            $this->saveUnlessChecking($mappings, $checkOnly);
         }
 
         $result = new ImportResult();
@@ -157,7 +159,7 @@ class ImportCsvService
         $header[0] = str_replace("\xEF\xBB\xBF", '', $header[0] ?? '');
         $missing = array_diff(CsvRowMapper::COLUMNS, $header);
         if ($missing) {
-            throw new LocalizedException(__('The file has no column: %1', implode(', ', $missing)));
+            throw new MappingException(__('The file has no column: %1', implode(', ', $missing)));
         }
 
         $rows = [];
@@ -167,7 +169,7 @@ class ImportCsvService
             }
 
             if (count($line) !== count($header)) {
-                throw new LocalizedException(__('Line %1 has the wrong number of columns', $index + 2));
+                throw new MappingException(__('Line %1 has the wrong number of columns', $index + 2));
             }
 
             $rows[$index + 2] = array_combine($header, array_map('trim', $line));
@@ -246,5 +248,21 @@ class ImportCsvService
             $connection->rollBack();
             throw $e;
         }
+    }
+
+    /**
+     * A check run only reports what would happen.
+     *
+     * @param MappingInterface[] $mappings
+     * @param bool $checkOnly
+     * @return void
+     */
+    private function saveUnlessChecking(array $mappings, bool $checkOnly): void
+    {
+        if ($checkOnly) {
+            return;
+        }
+
+        $this->save($mappings);
     }
 }

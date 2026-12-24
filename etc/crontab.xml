@@ -20,6 +20,9 @@
         <job name="magetips_odoo_requeue_products" instance="MageTips\Odoo\Cron\RequeueProducts" method="execute">
             <schedule>* * * * *</schedule>
         </job>
+        <job name="magetips_odoo_requeue_adjustments" instance="MageTips\Odoo\Cron\RequeueAdjustments" method="execute">
+            <schedule>* * * * *</schedule>
+        </job>
         <job name="magetips_odoo_export_stock" instance="MageTips\Odoo\Cron\ExportStock" method="execute">
             <schedule>* * * * *</schedule>
         </job>

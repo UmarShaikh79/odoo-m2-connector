@@ -39,19 +39,25 @@ class OrderLinesMapper
     /** @var \MageTips\Odoo\Mapper\Order\DiscountLineMapper */
     private $discountLine;
 
+    /** @var \MageTips\Odoo\Mapper\Order\TaxPercentMapper */
+    private $taxPercent;
+
     /**
      * @param ProductLineMapper $productLine
      * @param ShippingLineMapper $shippingLine
      * @param DiscountLineMapper $discountLine
+     * @param TaxPercentMapper $taxPercent
      */
     public function __construct(
         ProductLineMapper $productLine,
         ShippingLineMapper $shippingLine,
-        DiscountLineMapper $discountLine
+        DiscountLineMapper $discountLine,
+        TaxPercentMapper $taxPercent
     ) {
         $this->productLine = $productLine;
         $this->shippingLine = $shippingLine;
         $this->discountLine = $discountLine;
+        $this->taxPercent = $taxPercent;
     }
 
     /**
@@ -72,7 +78,7 @@ class OrderLinesMapper
             }
 
             $discount = $this->itemDiscount($item);
-            $percent = $this->itemTaxPercent($item, $discount);
+            $percent = $this->taxPercent->map($item, $discount);
             $lines[] = $this->productLine->map($order, $item, $percent);
             $discounts = $this->addDiscount($discounts, $percent, $discount);
         }
@@ -104,35 +110,6 @@ class OrderLinesMapper
     private function itemDiscount(OrderItemInterface $item): float
     {
         return (float)$item->getDiscountAmount() - (float)$item->getDiscountTaxCompensationAmount();
-    }
-
-    /**
-     * Get the tax rate of an item.
-     *
-     * Some items, such as dynamic bundles, have a tax amount but no rate, so it is worked out.
-     *
-     * @param OrderItemInterface $item
-     * @param float $discount
-     * @return float
-     */
-    private function itemTaxPercent(OrderItemInterface $item, float $discount): float
-    {
-        $percent = (float)$item->getTaxPercent();
-        if ($percent > 0) {
-            return $percent;
-        }
-
-        $taxAmount = (float)$item->getTaxAmount();
-        if ($taxAmount <= 0) {
-            return $percent;
-        }
-
-        $net = (float)$item->getRowTotal() - $discount;
-        if ($net <= 0) {
-            return $percent;
-        }
-
-        return $taxAmount / $net * 100;
     }
 
     /**

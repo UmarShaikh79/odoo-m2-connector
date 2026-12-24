@@ -23,6 +23,51 @@
     <preference for="MageTips\Odoo\Api\StockSyncRepositoryInterface" type="MageTips\Odoo\Repository\StockSyncRepository"/>
     <preference for="MageTips\Odoo\Api\Data\InboundLogInterface" type="MageTips\Odoo\Data\InboundLog"/>
     <preference for="MageTips\Odoo\Api\InboundLogRepositoryInterface" type="MageTips\Odoo\Repository\InboundLogRepository"/>
+    <preference for="MageTips\Odoo\Api\Data\AdjustmentInterface" type="MageTips\Odoo\Data\Adjustment"/>
+    <preference for="MageTips\Odoo\Api\Data\ProductQueueInterface" type="MageTips\Odoo\Data\ProductQueue"/>
+    <preference for="MageTips\Odoo\Api\AdjustmentQueueRepositoryInterface" type="MageTips\Odoo\Repository\AdjustmentQueueRepository"/>
+    <type name="MageTips\Odoo\Service\Export\History\AddOrderNoteService">
+        <arguments>
+            <argument name="logger" xsi:type="object">MageTips\Odoo\Logger\Logger</argument>
+        </arguments>
+    </type>
+    <type name="MageTips\Odoo\Observer\QueueCreditmemo">
+        <arguments>
+            <argument name="logger" xsi:type="object">MageTips\Odoo\Logger\Logger</argument>
+        </arguments>
+    </type>
+    <type name="MageTips\Odoo\Observer\QueuePartialCancel">
+        <arguments>
+            <argument name="logger" xsi:type="object">MageTips\Odoo\Logger\Logger</argument>
+        </arguments>
+    </type>
+    <type name="MageTips\Odoo\Queue\Publisher\AdjustmentExportPublisher">
+        <arguments>
+            <argument name="logger" xsi:type="object">MageTips\Odoo\Logger\Logger</argument>
+        </arguments>
+    </type>
+    <type name="MageTips\Odoo\Queue\Consumer\AdjustmentExportConsumer">
+        <arguments>
+            <argument name="logger" xsi:type="object">MageTips\Odoo\Logger\Logger</argument>
+            <argument name="processAdjustment" xsi:type="object">MageTips\Odoo\Service\Export\Adjustment\ProcessAdjustmentService\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="MageTips\Odoo\Service\Export\Adjustment\SendCreditmemoService">
+        <arguments>
+            <argument name="logger" xsi:type="object">MageTips\Odoo\Logger\Logger</argument>
+        </arguments>
+    </type>
+    <type name="MageTips\Odoo\Service\Export\Adjustment\HandleAdjustmentFailureService">
+        <arguments>
+            <argument name="logger" xsi:type="object">MageTips\Odoo\Logger\Logger</argument>
+        </arguments>
+    </type>
+    <virtualType name="MageTips\Odoo\Model\ResourceModel\AdjustmentGridCollection" type="Magento\Framework\View\Element\UiComponent\DataProvider\SearchResult">
+        <arguments>
+            <argument name="mainTable" xsi:type="string">magetips_odoo_adjustment_queue</argument>
+            <argument name="resourceModel" xsi:type="string">MageTips\Odoo\Model\ResourceModel\AdjustmentQueueResource</argument>
+        </arguments>
+    </virtualType>
     <type name="Magento\Framework\Console\CommandListInterface">
         <arguments>
             <argument name="commands" xsi:type="array">
@@ -52,6 +97,7 @@
     <type name="Magento\Framework\View\Element\UiComponent\DataProvider\CollectionFactory">
         <arguments>
             <argument name="collections" xsi:type="array">
+                <item name="magetips_odoo_adjustment_listing_data_source" xsi:type="string">MageTips\Odoo\Model\ResourceModel\AdjustmentGridCollection</item>
                 <item name="magetips_odoo_payload_listing_data_source" xsi:type="string">MageTips\Odoo\Model\ResourceModel\PayloadLogGridCollection</item>
                 <item name="magetips_odoo_log_listing_data_source" xsi:type="string">MageTips\Odoo\Model\ResourceModel\MessageLogGridCollection</item>
             </argument>

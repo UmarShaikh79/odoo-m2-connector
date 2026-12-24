@@ -28,13 +28,19 @@ class PublishOrderValidator
     /** @var \MageTips\Odoo\System\Config */
     private $config;
 
+    /** @var \MageTips\Odoo\Validator\StoppedOrderValidator */
+    private $stoppedOrder;
+
     /**
      * @param Config $config
+     * @param StoppedOrderValidator $stoppedOrder
      */
     public function __construct(
-        Config $config
+        Config $config,
+        StoppedOrderValidator $stoppedOrder
     ) {
         $this->config = $config;
+        $this->stoppedOrder = $stoppedOrder;
     }
 
     /**
@@ -50,6 +56,10 @@ class PublishOrderValidator
         }
 
         if (!$order->getEntityId()) {
+            return false;
+        }
+
+        if ($this->stoppedOrder->isStopped($order)) {
             return false;
         }
 

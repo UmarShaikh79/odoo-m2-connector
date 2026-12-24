@@ -120,8 +120,9 @@ class ProductQueueResource extends AbstractDb
             $staleMinutes
         );
         $connection = $this->getConnection();
+        $onlyIfDue = new \Zend_Db_Expr($condition);
         $select = $connection->select()->from($this->getMainTable(), 'product_id')
-            ->where(new \Zend_Db_Expr($condition))
+            ->where($onlyIfDue)
             ->order('updated_at')
             ->limit($limit);
 

@@ -205,7 +205,7 @@ class Form extends Generic
             return $values;
         }
 
-        $isOwnLevel = $mapping->getScope() === $scope->getScope() && $mapping->getScopeId() === $scope->getScopeId();
+        $isOwnLevel = $scope->isLevelOf($mapping);
         $saved = [
             'entity_id' => $isOwnLevel ? $mapping->getEntityId() : null,
             'odoo_field' => $mapping->getOdooField(),

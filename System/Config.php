@@ -47,6 +47,7 @@ class Config
     public const XML_PATH_DISCOUNT_SKU = 'magetips_odoo/general/discount_sku';
     public const XML_PATH_TAX_MAP = 'magetips_odoo/general/tax_map';
     public const XML_PATH_PAYMENT_JOURNALS = 'magetips_odoo/general/payment_journals';
+    public const XML_PATH_CREDITMEMO_EXPORT = 'magetips_odoo/general/creditmemo_export';
     public const XML_PATH_PRODUCT_EXPORT = 'magetips_odoo/general/product_export';
     public const XML_PATH_RETRY_DELAYS = 'magetips_odoo/general/retry_delays';
     public const XML_PATH_STORE_PAYLOADS = 'magetips_odoo/payload/store';
@@ -332,6 +333,17 @@ class Config
     }
 
     /**
+     * Are credit memos sent to Odoo?
+     *
+     * @param int|null $storeId
+     * @return bool
+     */
+    public function isCreditmemoExportEnabled(?int $storeId = null): bool
+    {
+        return (bool)$this->getConfigValue(self::XML_PATH_CREDITMEMO_EXPORT, $storeId);
+    }
+
+    /**
      * Get the seconds to wait before each retry.
      *
      * @param int|null $storeId Current store if not given
@@ -413,12 +425,7 @@ class Config
             $storeId = $this->getCurrentStoreId();
         }
 
-        if ($storeId === null) {
-            $value = $this->scopeConfig->getValue($path);
-        } else {
-            $value = $this->scopeConfig->getValue($path, ScopeInterface::SCOPE_STORE, $storeId);
-        }
-
+        $value = $this->readValue($path, $storeId);
         if ($value === null) {
             return null;
         }
@@ -439,5 +446,21 @@ class Config
             $this->logger->warning('Current store not found, using the default settings: ' . $e->getMessage());
             return null;
         }
+    }
+
+    /**
+     * Read the raw value of a setting.
+     *
+     * @param string $path
+     * @param int|null $storeId
+     * @return mixed
+     */
+    private function readValue(string $path, ?int $storeId)
+    {
+        if ($storeId === null) {
+            return $this->scopeConfig->getValue($path);
+        }
+
+        return $this->scopeConfig->getValue($path, ScopeInterface::SCOPE_STORE, $storeId);
     }
 }

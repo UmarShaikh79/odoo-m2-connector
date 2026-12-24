@@ -25,4 +25,7 @@
     <publisher topic="magetips.odoo.product.export">
         <connection name="amqp" exchange="magetips.odoo"/>
     </publisher>
+    <publisher topic="magetips.odoo.adjustment.export">
+        <connection name="amqp" exchange="magetips.odoo"/>
+    </publisher>
 </config>

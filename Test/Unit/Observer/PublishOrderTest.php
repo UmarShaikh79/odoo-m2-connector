@@ -28,6 +28,7 @@ use MageTips\Odoo\Service\Message\MessageFormatter;
 use MageTips\Odoo\System\Config;
 use MageTips\Odoo\Validator\OrderExportValidator;
 use MageTips\Odoo\Validator\PublishOrderValidator;
+use MageTips\Odoo\Validator\StoppedOrderValidator;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
@@ -59,7 +60,7 @@ class PublishOrderTest extends TestCase
         $formatter = new MessageFormatter(new Placeholder());
         $queueOrder = new QueueOrderService($log, $publisher, $logger, new OrderExportValidator(), $formatter);
 
-        return new PublishOrder(new PublishOrderValidator($config), $queueOrder, $logger);
+        return new PublishOrder(new PublishOrderValidator($config, new StoppedOrderValidator()), $queueOrder, $logger);
     }
 
     public function testDatabaseErrorDoesNotReachCheckout(): void

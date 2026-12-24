@@ -140,7 +140,11 @@ class MappingDataProvider extends AbstractDataProvider
     {
         foreach (['store', 'website'] as $param) {
             $value = (int)$this->request->getParam($param);
-            if (!$value || !isset($this->data['config']['update_url'])) {
+            if (!$value) {
+                continue;
+            }
+
+            if (!isset($this->data['config']['update_url'])) {
                 continue;
             }
 

@@ -21,6 +21,7 @@ use Magento\Backend\Model\View\Result\Redirect;
 use Magento\Framework\App\Action\HttpPostActionInterface;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\File\Csv;
+use MageTips\Odoo\Exception\MappingException;
 use MageTips\Odoo\Api\Data\MappingInterface;
 use MageTips\Odoo\Mapper\Mapping\EntityMapper;
 use MageTips\Odoo\Mapper\Mapping\ScopeMapper;
@@ -132,12 +133,16 @@ class ImportPost extends Action implements HttpPostActionInterface
     private function getUploadedPath(): string
     {
         $file = $this->getRequest()->getFiles('mapping_file');
-        if (empty($file['tmp_name']) || !empty($file['error'])) {
-            throw new LocalizedException(__('Choose a CSV file'));
+        if (empty($file['tmp_name'])) {
+            throw new MappingException(__('Choose a CSV file'));
+        }
+
+        if (!empty($file['error'])) {
+            throw new MappingException(__('Choose a CSV file'));
         }
 
         if ((int)$file['size'] > self::MAX_BYTES) {
-            throw new LocalizedException(__('The file is too large'));
+            throw new MappingException(__('The file is too large'));
         }
 
         return $file['tmp_name'];

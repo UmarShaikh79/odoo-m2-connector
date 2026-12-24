@@ -68,14 +68,19 @@ class ProductExportCommand extends Command
      */
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        if (!$this->config->isEnabled() || !$this->config->isProductExportEnabled()) {
+        if (!$this->isTurnedOn()) {
             $output->writeln('<error>Turn on the connector and "Send products to Odoo" first.</error>');
 
             return Command::FAILURE;
         }
 
         $skus = (array)$input->getOption(self::SKU);
-        if (!$skus && !$input->getOption(self::ALL)) {
+        $isSelectionMissing = !$skus;
+        if ($input->getOption(self::ALL)) {
+            $isSelectionMissing = false;
+        }
+
+        if ($isSelectionMissing) {
             $output->writeln('<error>Give --sku=... or --all.</error>');
 
             return Command::FAILURE;
@@ -85,5 +90,19 @@ class ProductExportCommand extends Command
         $output->writeln(sprintf('<info>%d product(s) queued.</info>', $count));
 
         return Command::SUCCESS;
+    }
+
+    /**
+     * Are the connector and the product export both on?
+     *
+     * @return bool
+     */
+    private function isTurnedOn(): bool
+    {
+        if (!$this->config->isEnabled()) {
+            return false;
+        }
+
+        return $this->config->isProductExportEnabled();
     }
 }

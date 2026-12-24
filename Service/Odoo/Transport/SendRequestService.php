@@ -113,11 +113,13 @@ class SendRequestService
         $message = __('Odoo HTTP %1', $status);
         $reason = $this->readMessage($answer);
         // For example "You are not allowed to access 'Payments' records": the Odoo user is missing a right.
-        if ($status === 403 && $reason !== '') {
+        if ($this->isMissingRight($status, $reason)) {
             $message = __('Odoo HTTP %1: %2', $status, $this->getErrorMessage($answer));
         }
 
-        return new OdooUnavailableException($message);
+        $exception = new OdooUnavailableException($message);
+
+        return $exception;
     }
 
     /**
@@ -192,5 +194,21 @@ class SendRequestService
 
         // 401 and 403 usually mean a wrong or expired key: retrying lets the orders recover once it is fixed.
         return in_array($status, [401, 403, 408, 429], true);
+    }
+
+    /**
+     * Did Odoo refuse the request and say why?
+     *
+     * @param int $status
+     * @param string $reason
+     * @return bool
+     */
+    private function isMissingRight(int $status, string $reason): bool
+    {
+        if ($status !== 403) {
+            return false;
+        }
+
+        return $reason !== '';
     }
 }
