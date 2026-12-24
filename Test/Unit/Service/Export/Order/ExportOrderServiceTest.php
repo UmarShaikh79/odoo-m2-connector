@@ -22,6 +22,7 @@ use MageTips\Odoo\Mapper\Order\OrderLinesMapper;
 use MageTips\Odoo\Mapper\Order\SaleOrderMapper;
 use MageTips\Odoo\Mapper\Order\SaleOrderPayloadMapper;
 use MageTips\Odoo\Service\Export\Customer\ResolveCustomerService;
+use MageTips\Odoo\Service\Export\Order\ConfirmOrderService;
 use MageTips\Odoo\Service\Export\Order\ExportOrderService;
 use MageTips\Odoo\Service\Export\Payment\ExportPaymentService;
 use MageTips\Odoo\Service\Export\Price\ResolvePricelistService;
@@ -72,7 +73,8 @@ class ExportOrderServiceTest extends TestCase
             $this->createStub(StorePayloadService::class),
             $this->createStub(ApplyMappingsService::class),
             $this->createStub(ExportPaymentService::class),
-            $this->createStub(ResolvePricelistService::class)
+            $this->createStub(ResolvePricelistService::class),
+            $this->createStub(ConfirmOrderService::class)
         );
     }
 

@@ -40,7 +40,7 @@ use MageTips\Odoo\Service\Payload\StorePayloadService;
 class ExportOrderService
 {
     /** Totals closer than this are treated as equal (cent rounding). */
-    private const TOTAL_TOLERANCE = 0.05;
+    public const TOTAL_TOLERANCE = 0.05;
 
     /**
      * @var Phrase|null
@@ -74,6 +74,9 @@ class ExportOrderService
     /** @var \MageTips\Odoo\Service\Export\Price\ResolvePricelistService */
     private $resolvePricelist;
 
+    /** @var \MageTips\Odoo\Service\Export\Order\ConfirmOrderService */
+    private $confirmOrder;
+
     /**
      * @param OdooClient $odoo
      * @param OrderLinesMapper $linesMapper
@@ -84,6 +87,7 @@ class ExportOrderService
      * @param ApplyMappingsService $applyMappings
      * @param ExportPaymentService $exportPayment
      * @param ResolvePricelistService $resolvePricelist
+     * @param ConfirmOrderService $confirmOrder
      */
     public function __construct(
         OdooClient $odoo,
@@ -94,7 +98,8 @@ class ExportOrderService
         StorePayloadService $storePayload,
         ApplyMappingsService $applyMappings,
         ExportPaymentService $exportPayment,
-        ResolvePricelistService $resolvePricelist
+        ResolvePricelistService $resolvePricelist,
+        ConfirmOrderService $confirmOrder
     ) {
         $this->odoo = $odoo;
         $this->linesMapper = $linesMapper;
@@ -105,6 +110,7 @@ class ExportOrderService
         $this->applyMappings = $applyMappings;
         $this->exportPayment = $exportPayment;
         $this->resolvePricelist = $resolvePricelist;
+        $this->confirmOrder = $confirmOrder;
     }
 
     /**
@@ -123,6 +129,7 @@ class ExportOrderService
         $existingId = $this->findExisting((string)$order->getIncrementId());
         if ($existingId) {
             $this->exportPayment->execute($order, $existingId);
+            $this->confirmOrder->execute($order, $existingId);
 
             return $existingId;
         }
@@ -145,6 +152,7 @@ class ExportOrderService
         $this->warning = $this->compareTotals($id, $order);
         // If this fails, the next attempt finds the order above and only writes the payment.
         $this->exportPayment->execute($order, $id);
+        $this->confirmOrder->execute($order, $id);
 
         return $id;
     }

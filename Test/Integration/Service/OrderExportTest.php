@@ -127,6 +127,20 @@ class OrderExportTest extends AbstractOdooTestCase
     }
 
     #[Config('magetips_odoo/general/enabled', '1', 'store', 'default')]
+    #[Config('magetips_odoo/general/confirm_payment_methods', 'checkmo', 'store', 'default')]
+    #[DataFixture('Magento/Sales/_files/order.php')]
+    public function testOrderOfAChosenMethodIsConfirmed(): void
+    {
+        $this->odoo->answerFrom('order_export');
+        // The fake keeps one answer, so the order looks confirmed only after the call was made.
+        $this->odoo->answer('sale.order.read', [['state' => 'draft', 'amount_total' => 100.0]]);
+
+        $this->export();
+
+        $this->assertCount(1, $this->odoo->getCalls('sale.order.action_confirm'));
+    }
+
+    #[Config('magetips_odoo/general/enabled', '1', 'store', 'default')]
     #[DataFixture('Magento/Sales/_files/order.php')]
     public function testUnknownSkuParksTheOrder(): void
     {

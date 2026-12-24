@@ -355,3 +355,6 @@
 "Carrier","Versanddienstleister"
 "Tracking checked on Magento shipment ID %1","Sendungsverfolgung der Magento-Lieferung %1 geprüft"
 "This delivery was already shipped","Diese Lieferung wurde bereits versendet"
+"Confirm orders in Odoo for","Bestellungen in Odoo bestätigen für"
+"Exported orders paid with these methods are confirmed, so Odoo creates the delivery. Nothing selected: every order stays a quotation. An order whose total differs in Odoo is not confirmed. Export only statuses that mean the order may be delivered.","Exportierte Bestellungen mit diesen Zahlungsarten werden bestätigt, damit Odoo die Lieferung anlegt. Nichts ausgewählt: Jede Bestellung bleibt ein Angebot. Weicht die Summe in Odoo ab, wird nicht bestätigt. Nur Status exportieren, bei denen geliefert werden darf."
+"Odoo did not confirm order %1. Confirm it in Odoo.","Odoo hat die Bestellung %1 nicht bestätigt. Bitte in Odoo bestätigen."

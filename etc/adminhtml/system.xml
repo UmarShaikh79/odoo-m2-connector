@@ -91,6 +91,12 @@
                     <backend_model>Magento\Config\Model\Config\Backend\Serialized\ArraySerialized</backend_model>
                     <comment>Each exported order paid with one of these methods also gets a draft customer payment in that bank or cash journal, for the order total. Leave out methods that are not paid yet when the order is exported.</comment>
                 </field>
+                <field id="confirm_payment_methods" translate="label comment" type="multiselect" sortOrder="48" showInDefault="1" canRestore="1">
+                    <label>Confirm orders in Odoo for</label>
+                    <source_model>Magento\Payment\Model\Config\Source\Allmethods</source_model>
+                    <can_be_empty>1</can_be_empty>
+                    <comment>Exported orders paid with these methods are confirmed, so Odoo creates the delivery. Nothing selected: every order stays a quotation. An order whose total differs in Odoo is not confirmed. Export only statuses that mean the order may be delivered.</comment>
+                </field>
                 <field id="product_export" translate="label comment" type="select" sortOrder="49" showInDefault="1">
                     <label>Send products to Odoo</label>
                     <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>

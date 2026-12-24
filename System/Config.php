@@ -47,6 +47,7 @@ class Config
     public const XML_PATH_DISCOUNT_SKU = 'magetips_odoo/general/discount_sku';
     public const XML_PATH_TAX_MAP = 'magetips_odoo/general/tax_map';
     public const XML_PATH_PAYMENT_JOURNALS = 'magetips_odoo/general/payment_journals';
+    public const XML_PATH_CONFIRM_METHODS = 'magetips_odoo/general/confirm_payment_methods';
     public const XML_PATH_CREDITMEMO_EXPORT = 'magetips_odoo/general/creditmemo_export';
     public const XML_PATH_PRODUCT_EXPORT = 'magetips_odoo/general/product_export';
     public const XML_PATH_RETRY_DELAYS = 'magetips_odoo/general/retry_delays';
@@ -286,6 +287,19 @@ class Config
         }
 
         return $taxMap;
+    }
+
+    /**
+     * Get the payment methods whose orders are confirmed in Odoo.
+     *
+     * @param int|null $storeId Current store if not given
+     * @return string[] Empty when orders stay quotations
+     */
+    public function getConfirmPaymentMethods(?int $storeId = null): array
+    {
+        $value = (string)$this->getConfigValue(self::XML_PATH_CONFIRM_METHODS, $storeId);
+
+        return array_values(array_filter(explode(',', $value), 'strlen'));
     }
 
     /**

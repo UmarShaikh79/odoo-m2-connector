@@ -355,3 +355,6 @@
 "Carrier","Carrier"
 "Tracking checked on Magento shipment ID %1","Tracking checked on Magento shipment ID %1"
 "This delivery was already shipped","This delivery was already shipped"
+"Confirm orders in Odoo for","Confirm orders in Odoo for"
+"Exported orders paid with these methods are confirmed, so Odoo creates the delivery. Nothing selected: every order stays a quotation. An order whose total differs in Odoo is not confirmed. Export only statuses that mean the order may be delivered.","Exported orders paid with these methods are confirmed, so Odoo creates the delivery. Nothing selected: every order stays a quotation. An order whose total differs in Odoo is not confirmed. Export only statuses that mean the order may be delivered."
+"Odoo did not confirm order %1. Confirm it in Odoo.","Odoo did not confirm order %1. Confirm it in Odoo."

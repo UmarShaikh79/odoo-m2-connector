@@ -2,6 +2,12 @@
 
 This project follows [Semantic Versioning](https://semver.org). Before 1.0.0, a minor release may change behaviour.
 
+## 0.4.0 - 2026-12-24
+
+### Added
+
+- Optional confirmation of Odoo orders, per payment method. Off by default.
+
 ## 0.3.0 - 2026-12-24
 
 Run `setup:upgrade` after updating: the import log gets a new column.

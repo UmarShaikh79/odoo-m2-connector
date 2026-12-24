@@ -9,7 +9,7 @@ Early version (0.x), tested with Magento 2.4.9 and Odoo 17–20 Community.
 
 | Magento | | Odoo |
 |---|:---:|---|
-| Order, customer, addresses | → | Quotation and contacts |
+| Order, customer, addresses | → | Quotation (or confirmed order) and contacts |
 | Payment (methods you choose) | → | Draft payment |
 | Cancellation, partial cancellation | → | Order cancelled or lowered |
 | Credit memo | → | Draft credit note, refund payment, return receipt |
@@ -147,6 +147,7 @@ Place an order. **Sales → Operations → Odoo Export Log** should show `succes
 | Import shipments from Odoo | Validated deliveries become Magento shipments; tracking numbers need the Odoo **Delivery** app |
 | SKU for shipping / discount lines | Service products in Odoo |
 | Tax mapping | Optional, `percent:Odoo tax ID`, for example `19:5,7:6` |
+| Confirm orders in Odoo for | Payment methods whose orders are confirmed. Empty: all stay quotations. Not confirmed if the totals differ |
 | Payments to create in Odoo | See [Payment methods](#payment-methods) |
 | Send products to Odoo | First load: `magetips:odoo:product:export --all` |
 | Send credit memos to Odoo | Draft credit note, refund payment and return receipt |
