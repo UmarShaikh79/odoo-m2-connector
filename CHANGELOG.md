@@ -2,6 +2,12 @@
 
 This project follows [Semantic Versioning](https://semver.org). Before 1.0.0, a minor release may change behaviour.
 
+## 0.2.2 - 2026-12-24
+
+### Documentation
+
+- The README draws the flow as a diagram with steps that open on click.
+
 ## 0.2.1 - 2026-12-24
 
 ### Fixed
