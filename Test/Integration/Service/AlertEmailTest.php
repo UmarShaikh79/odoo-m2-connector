@@ -51,7 +51,7 @@ class AlertEmailTest extends TestCase
             'order_id' => 901,
             'increment_id' => 'ALERT-ORDER-1',
             'status' => 'dead',
-            'last_error' => 'Unknown SKU <b> {{var total}}',
+            'last_error' => '{"text":"Unknown SKU %1","args":["<b> {{var total}}"]}',
             'updated_at' => $minuteAgo,
         ]);
         $connection->insert($resource->getTableName('magetips_odoo_product_queue'), [
@@ -66,7 +66,7 @@ class AlertEmailTest extends TestCase
         $this->assertSame(1, $reported);
         $message = $transportBuilder->getSentMessage();
         $body = quoted_printable_decode($message->getBody()->bodyToString());
-        $this->assertSame('Odoo connector: 1 failed export(s)', $message->getSubject());
+        $this->assertSame('Odoo connector: 1 item(s) need attention', $message->getSubject());
         $this->assertStringContainsString('Showing 1 of 1.', $body);
         $this->assertStringContainsString('ALERT-ORDER-1', $body);
         $this->assertStringContainsString('Unknown SKU &lt;b&gt; &#123;&#123;var total}}', $body);

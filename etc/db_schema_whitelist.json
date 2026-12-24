@@ -19,7 +19,8 @@
         },
         "index": {
             "MAGETIPS_ODOO_MESSAGE_LOG_STATUS_NEXT": true,
-            "MAGETIPS_ODOO_MESSAGE_LOG_STATUS_NEXT_ATTEMPT_AT": true
+            "MAGETIPS_ODOO_MESSAGE_LOG_STATUS_NEXT_ATTEMPT_AT": true,
+            "MAGETIPS_ODOO_MESSAGE_LOG_ODOO_ORDER_ID": true
         }
     },
     "magetips_odoo_inbound_log": {
@@ -139,6 +140,28 @@
         "constraint": {
             "PRIMARY": true,
             "MAGETIPS_ODOO_ADJUSTMENT_QUEUE_TYPE_SOURCE_ID": true
+        }
+    },
+    "magetips_odoo_status_change": {
+        "column": {
+            "entity_id": true,
+            "order_id": true,
+            "increment_id": true,
+            "odoo_order_id": true,
+            "situation": true,
+            "result": true,
+            "reason": true,
+            "magento_status": true,
+            "mapped_status": true,
+            "created_at": true,
+            "updated_at": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "MAGETIPS_ODOO_STATUS_CHANGE_ORDER_ID_SITUATION": true
+        },
+        "index": {
+            "MAGETIPS_ODOO_STATUS_CHANGE_RESULT": true
         }
     }
 }

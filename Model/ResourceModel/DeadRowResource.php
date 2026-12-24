@@ -20,19 +20,18 @@ use Magento\Framework\DB\Select;
 use MageTips\Odoo\System\Config\Source\AlertQueue;
 
 /**
- * Reads the dead rows of the export queues.
+ * Reads the rows that need a person: dead exports and held changes.
  *
  * @since 1.0.0
  */
 class DeadRowResource
 {
-    private const DEAD = 'dead';
-
-    /** Queue => table and the column that names the row. */
+    /** Queue => table, name column, message column, state column, state that needs attention. */
     private const QUEUES = [
-        AlertQueue::ORDERS => ['magetips_odoo_message_log', 'increment_id'],
-        AlertQueue::PRODUCTS => ['magetips_odoo_product_queue', 'sku'],
-        AlertQueue::ADJUSTMENTS => ['magetips_odoo_adjustment_queue', 'reference'],
+        AlertQueue::ORDERS => ['magetips_odoo_message_log', 'increment_id', 'last_error', 'status', 'dead'],
+        AlertQueue::PRODUCTS => ['magetips_odoo_product_queue', 'sku', 'last_error', 'status', 'dead'],
+        AlertQueue::ADJUSTMENTS => ['magetips_odoo_adjustment_queue', 'reference', 'last_error', 'status', 'dead'],
+        AlertQueue::HELD_CHANGES => ['magetips_odoo_status_change', 'increment_id', 'reason', 'result', 'hold'],
     ];
 
     /** @var \Magento\Framework\App\ResourceConnection */
@@ -91,9 +90,9 @@ class DeadRowResource
             return [];
         }
 
-        $column = self::QUEUES[$queue][1];
+        [, $name, $message] = self::QUEUES[$queue];
         $select = $this->select($queue, $since, $until)
-            ->columns(['reference' => $column, 'last_error' => 'last_error'])
+            ->columns(['reference' => $name, 'last_error' => $message])
             ->order('updated_at')
             ->limit($limit);
 
@@ -110,11 +109,11 @@ class DeadRowResource
      */
     private function select(string $queue, string $since, string $until): Select
     {
-        $table = $this->resource->getTableName(self::QUEUES[$queue][0]);
+        [$table, , , $stateColumn, $state] = self::QUEUES[$queue];
 
         return $this->resource->getConnection()->select()
-            ->from($table, [])
-            ->where('status = ?', self::DEAD)
+            ->from($this->resource->getTableName($table), [])
+            ->where("$stateColumn = ?", $state)
             ->where('updated_at >= ?', $since)
             ->where('updated_at < ?', $until);
     }

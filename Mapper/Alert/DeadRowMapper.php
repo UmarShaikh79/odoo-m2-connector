@@ -16,6 +16,7 @@ declare(strict_types=1);
 namespace MageTips\Odoo\Mapper\Alert;
 
 use MageTips\Odoo\Data\Alert\DeadRow;
+use MageTips\Odoo\Service\Message\MessageFormatter;
 use MageTips\Odoo\System\Config\Source\AlertQueue;
 
 /**
@@ -26,6 +27,17 @@ use MageTips\Odoo\System\Config\Source\AlertQueue;
 class DeadRowMapper
 {
     private const MAX_ERROR_LENGTH = 300;
+
+    /** @var \MageTips\Odoo\Service\Message\MessageFormatter */
+    private $formatter;
+
+    /**
+     * @param MessageFormatter $formatter
+     */
+    public function __construct(MessageFormatter $formatter)
+    {
+        $this->formatter = $formatter;
+    }
 
     /**
      * Map one row.
@@ -39,7 +51,9 @@ class DeadRowMapper
         $deadRow = new DeadRow();
         $deadRow->setType($this->getType($queue));
         $deadRow->setReference((string)($row['reference'] ?? ''));
-        $deadRow->setError(mb_substr((string)($row['last_error'] ?? ''), 0, self::MAX_ERROR_LENGTH));
+        // Errors are stored in a translatable form, not as plain text.
+        $error = $this->formatter->render($row['last_error'] ?? null);
+        $deadRow->setError(mb_substr($error, 0, self::MAX_ERROR_LENGTH));
 
         return $deadRow;
     }
@@ -58,6 +72,10 @@ class DeadRowMapper
 
         if ($queue === AlertQueue::PRODUCTS) {
             return (string)__('Product');
+        }
+
+        if ($queue === AlertQueue::HELD_CHANGES) {
+            return (string)__('Held change from Odoo');
         }
 
         return (string)__('Credit memo or cancellation');

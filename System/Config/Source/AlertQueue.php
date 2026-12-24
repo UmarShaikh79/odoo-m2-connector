@@ -27,6 +27,7 @@ class AlertQueue implements OptionSourceInterface
     public const ORDERS = 'orders';
     public const PRODUCTS = 'products';
     public const ADJUSTMENTS = 'adjustments';
+    public const HELD_CHANGES = 'held_changes';
 
     /**
      * @inheritdoc
@@ -37,6 +38,7 @@ class AlertQueue implements OptionSourceInterface
             ['value' => self::ORDERS, 'label' => __('Orders')],
             ['value' => self::PRODUCTS, 'label' => __('Products')],
             ['value' => self::ADJUSTMENTS, 'label' => __('Credit memos and cancellations')],
+            ['value' => self::HELD_CHANGES, 'label' => __('Changes from Odoo held for review')],
         ];
     }
 }

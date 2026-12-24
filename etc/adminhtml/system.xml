@@ -15,7 +15,7 @@
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Config:etc/system_file.xsd">
     <system>
         <tab id="magetips" translate="label" sortOrder="900"><label>MageTips</label></tab>
-        <section id="magetips_odoo" translate="label" sortOrder="10" showInDefault="1">
+        <section id="magetips_odoo" translate="label" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
             <label>Odoo Connector</label>
             <tab>magetips</tab>
             <resource>MageTips_Odoo::config</resource>
@@ -160,6 +160,20 @@
                     <depends>
                         <field id="enabled">1</field>
                     </depends>
+                </field>
+            </group>
+            <group id="order_sync" translate="label" sortOrder="12" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>Order changes in Odoo</label>
+                <field id="enabled" translate="label comment" type="select" sortOrder="10" showInDefault="1" canRestore="1">
+                    <label>Report order changes from Odoo</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment>Lists what changed on exported orders under Sales, Odoo Status Changes. No Magento order is changed. Only changes after switching this on are reported.</comment>
+                </field>
+                <field id="rules" translate="label comment" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Rules</label>
+                    <frontend_model>MageTips\Odoo\Block\Adminhtml\System\Config\StatusRules</frontend_model>
+                    <backend_model>MageTips\Odoo\Model\Config\Backend\StatusRules</backend_model>
+                    <comment>A situation without a rule is reported. The Magento status is shown in the report and is not set yet.</comment>
                 </field>
             </group>
             <group id="payload" translate="label" sortOrder="20" showInDefault="1">

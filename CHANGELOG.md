@@ -2,6 +2,19 @@
 
 This project follows [Semantic Versioning](https://semver.org). Before 1.0.0, a minor release may change behaviour.
 
+## 0.6.0 - 2026-12-24
+
+Run `setup:upgrade` after updating: there is a new table and a new index.
+
+### Added
+
+- Report of order changes made in Odoo: confirmed, delivered, invoiced, paid, credit note, cancelled, changed total.
+  Off by default, and no Magento order is changed.
+
+### Fixed
+
+- Alert emails showed the stored form of an error message instead of the readable text.
+
 ## 0.5.0 - 2026-12-24
 
 ### Added

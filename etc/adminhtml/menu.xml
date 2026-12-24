@@ -18,6 +18,8 @@
              parent="Magento_Sales::sales_operation" sortOrder="90" action="magetips_odoo/log/index" resource="MageTips_Odoo::log"/>
         <add id="MageTips_Odoo::adjustment" title="Odoo Refund Log" translate="title" module="MageTips_Odoo"
              parent="Magento_Sales::sales_operation" sortOrder="90" action="magetips_odoo/adjustment/index" resource="MageTips_Odoo::log"/>
+        <add id="MageTips_Odoo::status_change" title="Odoo Status Changes" translate="title" module="MageTips_Odoo"
+             parent="Magento_Sales::sales_operation" sortOrder="90" action="magetips_odoo/statuschange/index" resource="MageTips_Odoo::log"/>
         <add id="MageTips_Odoo::payload" title="Odoo Payloads" translate="title" module="MageTips_Odoo"
              parent="Magento_Sales::sales_operation" sortOrder="91" action="magetips_odoo/payload/index" resource="MageTips_Odoo::payload"/>
         <add id="MageTips_Odoo::mapping_order" title="Odoo Order Mapping" translate="title" module="MageTips_Odoo"

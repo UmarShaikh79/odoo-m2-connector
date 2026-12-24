@@ -72,6 +72,37 @@
             <argument name="logger" xsi:type="object">MageTips\Odoo\Logger\Logger</argument>
         </arguments>
     </type>
+    <type name="MageTips\Odoo\Service\Import\OrderSync\DecideChangeService">
+        <arguments>
+            <argument name="validators" xsi:type="array">
+                <item name="confirmed" xsi:type="object">MageTips\Odoo\Validator\OrderSync\ConfirmedValidator</item>
+                <item name="partly_delivered" xsi:type="object">MageTips\Odoo\Validator\OrderSync\DeliveryValidator</item>
+                <item name="delivered" xsi:type="object">MageTips\Odoo\Validator\OrderSync\DeliveryValidator</item>
+                <item name="invoiced" xsi:type="object">MageTips\Odoo\Validator\OrderSync\InvoiceValidator</item>
+                <item name="partly_paid" xsi:type="object">MageTips\Odoo\Validator\OrderSync\PartlyPaidValidator</item>
+                <item name="paid" xsi:type="object">MageTips\Odoo\Validator\OrderSync\PaidValidator</item>
+                <item name="credit_note" xsi:type="object">MageTips\Odoo\Validator\OrderSync\CreditNoteValidator</item>
+                <item name="cancelled" xsi:type="object">MageTips\Odoo\Validator\OrderSync\CancelledValidator</item>
+                <item name="lines_changed" xsi:type="object">MageTips\Odoo\Validator\OrderSync\LinesChangedValidator</item>
+            </argument>
+        </arguments>
+    </type>
+    <type name="MageTips\Odoo\Service\Import\OrderSync\SyncOrderStatusService">
+        <arguments>
+            <argument name="logger" xsi:type="object">MageTips\Odoo\Logger\Logger</argument>
+        </arguments>
+    </type>
+    <type name="MageTips\Odoo\Cron\PollOrderStatus">
+        <arguments>
+            <argument name="logger" xsi:type="object">MageTips\Odoo\Logger\Logger</argument>
+        </arguments>
+    </type>
+    <virtualType name="MageTips\Odoo\Model\ResourceModel\StatusChangeGridCollection" type="Magento\Framework\View\Element\UiComponent\DataProvider\SearchResult">
+        <arguments>
+            <argument name="mainTable" xsi:type="string">magetips_odoo_status_change</argument>
+            <argument name="resourceModel" xsi:type="string">MageTips\Odoo\Model\ResourceModel\StatusChangeResource</argument>
+        </arguments>
+    </virtualType>
     <virtualType name="MageTips\Odoo\Model\ResourceModel\AdjustmentGridCollection" type="Magento\Framework\View\Element\UiComponent\DataProvider\SearchResult">
         <arguments>
             <argument name="mainTable" xsi:type="string">magetips_odoo_adjustment_queue</argument>
@@ -107,6 +138,7 @@
     <type name="Magento\Framework\View\Element\UiComponent\DataProvider\CollectionFactory">
         <arguments>
             <argument name="collections" xsi:type="array">
+                <item name="magetips_odoo_status_change_listing_data_source" xsi:type="string">MageTips\Odoo\Model\ResourceModel\StatusChangeGridCollection</item>
                 <item name="magetips_odoo_adjustment_listing_data_source" xsi:type="string">MageTips\Odoo\Model\ResourceModel\AdjustmentGridCollection</item>
                 <item name="magetips_odoo_payload_listing_data_source" xsi:type="string">MageTips\Odoo\Model\ResourceModel\PayloadLogGridCollection</item>
                 <item name="magetips_odoo_log_listing_data_source" xsi:type="string">MageTips\Odoo\Model\ResourceModel\MessageLogGridCollection</item>

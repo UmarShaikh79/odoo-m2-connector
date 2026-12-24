@@ -155,12 +155,22 @@ Place an order. **Sales → Operations → Odoo Export Log** should show `succes
 | Debug logging | Every API call, personal data masked. Switch off after use |
 | Stored payloads | Keep sent and received data for some days (default 30) |
 | Email alerts | Off by default. See [Email alerts](#email-alerts) |
+| Order changes in Odoo | Off by default. See [Order changes in Odoo](#order-changes-in-odoo) |
 
 ## Email alerts
 
 Switch on **Send email alerts** and enter the addresses. Cron then emails a summary of the exports that were marked
-`dead`: orders, products, and credit memos or cancellations. You choose which of these, and the minutes between two
+`dead` (orders, products, credit memos or cancellations) and of changes from Odoo held for review. You choose which of these, and the minutes between two
 emails (default 60). Only failures after switching on are reported. Failed imports from Odoo are not included.
+
+## Order changes in Odoo
+
+Switch on **Report order changes from Odoo** and run `setup:upgrade` after installing. Cron then lists what changed on
+exported orders under **Sales > Operations > Odoo Status Changes**: confirmed, delivered, invoiced, paid, credit note,
+cancelled or a changed total. Each row says what would happen: apply, nothing to do, or held for review with the
+reason. **No Magento order is changed**; this is the first step before the connector acts on them. Rules let you
+ignore a situation per store view and note which Magento status it belongs to. Only changes after switching on are
+listed.
 
 ## Payment methods
 

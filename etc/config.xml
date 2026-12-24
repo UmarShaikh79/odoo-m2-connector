@@ -28,9 +28,12 @@
                 <retry_delays>60,300,900,3600</retry_delays>
                 <debug>0</debug>
             </general>
+            <order_sync>
+                <enabled>0</enabled>
+            </order_sync>
             <alerts>
                 <enabled>0</enabled>
-                <queues>orders,products,adjustments</queues>
+                <queues>orders,products,adjustments,held_changes</queues>
                 <interval_minutes>60</interval_minutes>
                 <sender>general</sender>
                 <email_template>magetips_odoo_alerts_email_template</email_template>

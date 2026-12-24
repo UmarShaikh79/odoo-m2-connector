@@ -1,13 +1,13 @@
-<!--@subject {{trans "Odoo connector: %total failed export(s)" total=$total}} @-->
+<!--@subject {{trans "Odoo connector: %total item(s) need attention" total=$total}} @-->
 <!--@vars {
-"var total":"Number of failed exports",
+"var total":"Number of items",
 "var shown":"Number of rows in the email",
-"var rows":"Failed exports",
+"var rows":"Items",
 "var row.type":"What was exported",
 "var row.reference":"Order number, SKU or credit memo number",
 "var row.error":"Error message"
 } @-->
-<p>{{trans "These exports to Odoo failed for good and are not retried automatically." }}</p>
+<p>{{trans "These need a person. They are not retried automatically." }}</p>
 <table border="1" cellpadding="6" cellspacing="0">
     <tr>
         <th>{{trans "Type"}}</th>
@@ -23,4 +23,4 @@
     {{/for}}
 </table>
 <p>{{trans "Showing %shown of %total." shown=$shown total=$total}}</p>
-<p>{{trans "Fix the cause, then press Replay in the Odoo Export Log or Odoo Refund Log under Sales in the admin. For a product, save it again."}}</p>
+<p>{{trans "For a failed export, fix the cause and press Replay in the Odoo Export Log or Odoo Refund Log under Sales, or save the product again. Held changes are listed under Sales, Odoo Status Changes."}}</p>
