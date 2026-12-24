@@ -2,16 +2,21 @@
 
 This project follows [Semantic Versioning](https://semver.org). Before 1.0.0, a minor release may change behaviour.
 
-## Unreleased
+## 0.2.0 - 2026-12-24
+
+To upgrade, run `bin/magento setup:upgrade` and start the new consumer, `magetips.odoo.adjustment.export`.
 
 ### Added
 
-- Items refunded before shipping are taken off the Odoo sales order
-- Cancelled and closed orders are no longer sent to Odoo by a retry, a replay or a late status change
 - Credit memos as draft credit notes, with a draft outgoing payment and a return receipt for restocked items.
 - Partial cancellations lower the Odoo order and its draft payment.
+- Items refunded before shipping are taken off the Odoo sales order.
 - Notes in the Magento order history about what was sent to Odoo.
 - Odoo Refund Log in the admin, with replay.
+
+### Fixed
+
+- Cancelled and closed orders are no longer sent to Odoo by a retry, a replay or a late status change.
 
 ## 0.1.0 - 2026-12-23
 
