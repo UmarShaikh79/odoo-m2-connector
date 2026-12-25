@@ -29,6 +29,9 @@ use MageTips\Odoo\Service\Payload\StorePayloadService;
  */
 class ExportProductService
 {
+    /** @var GetCategoryValuesService */
+    private $getCategoryValues;
+
     /** @var OdooClient */
     private $odoo;
 
@@ -46,6 +49,7 @@ class ExportProductService
 
     /**
      * @param OdooClient $odoo
+     * @param GetCategoryValuesService $getCategoryValues
      * @param ProductPayloadMapper $payloadMapper
      * @param GetListPriceService $getListPrice
      * @param ApplyMappingsService $applyMappings
@@ -53,12 +57,14 @@ class ExportProductService
      */
     public function __construct(
         OdooClient $odoo,
+        GetCategoryValuesService $getCategoryValues,
         ProductPayloadMapper $payloadMapper,
         GetListPriceService $getListPrice,
         ApplyMappingsService $applyMappings,
         StorePayloadService $storePayload
     ) {
         $this->odoo = $odoo;
+        $this->getCategoryValues = $getCategoryValues;
         $this->payloadMapper = $payloadMapper;
         $this->getListPrice = $getListPrice;
         $this->applyMappings = $applyMappings;
@@ -97,7 +103,9 @@ class ExportProductService
      */
     private function create(Product $product): int
     {
-        $values = $this->getValues($product, true) + $this->payloadMapper->mapType($product);
+        $values = $this->getValues($product, true)
+            + $this->payloadMapper->mapType($product)
+            + $this->getCategoryValues->execute($product);
         $this->store($product, $values);
         $created = $this->odoo->call('product.product', 'create', ['vals_list' => [$values]]);
 

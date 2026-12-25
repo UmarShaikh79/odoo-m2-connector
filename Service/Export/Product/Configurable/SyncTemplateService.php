@@ -22,6 +22,7 @@ use MageTips\Odoo\Data\Product\Configurable;
 use MageTips\Odoo\Data\Product\OdooAttribute;
 use MageTips\Odoo\Mapper\Product\ProductPayloadMapper;
 use MageTips\Odoo\Service\Export\Price\GetListPriceService;
+use MageTips\Odoo\Service\Export\Product\GetCategoryValuesService;
 use MageTips\Odoo\Service\Mapping\ApplyMappingsService;
 use MageTips\Odoo\Service\Odoo\OdooClient;
 use MageTips\Odoo\Service\Payload\StorePayloadService;
@@ -34,6 +35,9 @@ use MageTips\Odoo\Validator\ConfigurableExportValidator;
  */
 class SyncTemplateService
 {
+    /** @var GetCategoryValuesService */
+    private $getCategoryValues;
+
     /** @var OdooClient */
     private $odoo;
 
@@ -57,6 +61,7 @@ class SyncTemplateService
 
     /**
      * @param OdooClient $odoo
+     * @param GetCategoryValuesService $getCategoryValues
      * @param ProductPayloadMapper $payloadMapper
      * @param ApplyMappingsService $applyMappings
      * @param GetListPriceService $getListPrice
@@ -66,6 +71,7 @@ class SyncTemplateService
      */
     public function __construct(
         OdooClient $odoo,
+        GetCategoryValuesService $getCategoryValues,
         ProductPayloadMapper $payloadMapper,
         ApplyMappingsService $applyMappings,
         GetListPriceService $getListPrice,
@@ -74,6 +80,7 @@ class SyncTemplateService
         StorePayloadService $storePayload
     ) {
         $this->odoo = $odoo;
+        $this->getCategoryValues = $getCategoryValues;
         $this->payloadMapper = $payloadMapper;
         $this->applyMappings = $applyMappings;
         $this->getListPrice = $getListPrice;
@@ -126,7 +133,8 @@ class SyncTemplateService
 
         $values = $this->getValues($parent, $configurable, true)
             + $this->payloadMapper->mapStockType($this->isStocked($configurable))
-            + ['attribute_line_ids' => $lines];
+            + ['attribute_line_ids' => $lines]
+            + $this->getCategoryValues->execute($parent);
         $this->store($parent, $values);
         $created = $this->odoo->call('product.template', 'create', ['vals_list' => [$values]]);
         $templateId = (int)$created[0];

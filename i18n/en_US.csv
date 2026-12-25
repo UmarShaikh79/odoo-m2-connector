@@ -502,3 +502,5 @@
 "A configurable product becomes one Odoo product, and its children become variants. A child that Odoo already has as its own product stays separate. Nothing is deleted in Odoo.","A configurable product becomes one Odoo product, and its children become variants. A child that Odoo already has as its own product stays separate. Nothing is deleted in Odoo."
 "Already separate products in Odoo, not made variants: %1","Already separate products in Odoo, not made variants: %1"
 "The attributes of %1 differ in Odoo. Change them there first.","The attributes of %1 differ in Odoo. Change them there first."
+"Send product categories","Send product categories"
+"A new product in Odoo gets its deepest Magento category, copied under one category called Magento. Existing products are not changed.","A new product in Odoo gets its deepest Magento category, copied under one category called Magento. Existing products are not changed."

@@ -152,6 +152,7 @@ Place an order. **Sales → Operations → Odoo Export Log** should show `succes
 | Payments to create in Odoo | See [Payment methods](#payment-methods) |
 | Send products to Odoo | First load: `magetips:odoo:product:export --all` |
 | Send configurable products | One Odoo product with variants; needs the setting above |
+| Send product categories | New products get their category, under "Magento" in Odoo |
 | Send credit memos to Odoo | Draft credit note, refund payment and return receipt |
 | Retry delays | Seconds, one per retry |
 | Debug logging | Every API call, personal data masked. Switch off after use |
@@ -285,6 +286,9 @@ See exactly what was sent, with personal data masked.
   Magento has. Saving a child exports its parent. The sales price is the lowest child price; each child's own price is
   in the pricelists. A child that Odoo already has as its own product stays one and is logged. Nothing is deleted in
   Odoo, and adding or removing a configurable attribute has to be done in Odoo first.
+- **Categories** (off by default): Odoo allows one internal category per product, so the deepest Magento category is
+  used, copied with its parents under "Magento". It is set only when the product is created, as a category can decide
+  the accounts Odoo books on. Website categories are not sent.
 - **Stock, Magento → Odoo:** simple storable products only, without lot or serial numbers.
 - **Totals:** a difference above 0.05 between Magento and Odoo is shown as a warning.
 
@@ -309,7 +313,7 @@ Log files: `var/log/magetips_odoo.log` and `var/log/magetips_odoo_debug.log`.
 - Currency conversion, gift cards, store credit, reward points, combined tax rates, fiscal positions.
 - Updating existing Odoo customers, VAT numbers, waiting for payment before export.
 - RMA requests, exchanges, linking a credit note to its Odoo invoice.
-- Several warehouses; bundle and grouped parents; images, categories.
+- Several warehouses; bundle and grouped parents; images, website categories.
 - Bundles with dynamic price are untested.
 - No admin list of failed product exports.
 - Very large import backlogs; a shipment replayed after a crash can ship a partial delivery twice.

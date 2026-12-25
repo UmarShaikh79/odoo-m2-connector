@@ -110,6 +110,14 @@
                         <field id="product_export">1</field>
                     </depends>
                 </field>
+                <field id="category_export" translate="label comment" type="select" sortOrder="49" showInDefault="1">
+                    <label>Send product categories</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment>A new product in Odoo gets its deepest Magento category, copied under one category called Magento. Existing products are not changed.</comment>
+                    <depends>
+                        <field id="product_export">1</field>
+                    </depends>
+                </field>
                 <field id="creditmemo_export" translate="label comment" type="select" sortOrder="49" showInDefault="1">
                     <label>Send credit memos to Odoo</label>
                     <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>

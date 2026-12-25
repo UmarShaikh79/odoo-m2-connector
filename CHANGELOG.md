@@ -2,6 +2,12 @@
 
 This project follows [Semantic Versioning](https://semver.org). Before 1.0.0, a minor release may change behaviour.
 
+## 0.10.0 - 2026-12-25
+
+### Added
+
+- New products can get their Magento category in Odoo. Off by default.
+
 ## 0.9.0 - 2026-12-25
 
 Run `setup:upgrade` after updating: the product queue table gets a column.

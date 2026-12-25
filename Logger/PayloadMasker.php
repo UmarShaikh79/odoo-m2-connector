@@ -44,6 +44,7 @@ class PayloadMasker
     private const SAFE_NAME_MODELS = [
         'sale.order', 'stock.picking', 'product.product', 'account.tax', 'product.pricelist',
         'product.template', 'product.attribute', 'product.attribute.value',
+        'product.category',
     ];
 
     /**

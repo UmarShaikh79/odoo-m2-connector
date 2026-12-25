@@ -50,6 +50,7 @@ class Config
     public const XML_PATH_CONFIRM_METHODS = 'magetips_odoo/general/confirm_payment_methods';
     public const XML_PATH_CREDITMEMO_EXPORT = 'magetips_odoo/general/creditmemo_export';
     public const XML_PATH_PRODUCT_EXPORT = 'magetips_odoo/general/product_export';
+    public const XML_PATH_CATEGORY_EXPORT = 'magetips_odoo/general/category_export';
     public const XML_PATH_CONFIGURABLE_EXPORT = 'magetips_odoo/general/configurable_export';
     public const XML_PATH_RETRY_DELAYS = 'magetips_odoo/general/retry_delays';
     public const XML_PATH_STORE_PAYLOADS = 'magetips_odoo/payload/store';
@@ -345,6 +346,17 @@ class Config
     public function isProductExportEnabled(?int $storeId = null): bool
     {
         return (bool)$this->getConfigValue(self::XML_PATH_PRODUCT_EXPORT, $storeId);
+    }
+
+    /**
+     * Do new products get their category in Odoo?
+     *
+     * @param int|null $storeId Current store if not given
+     * @return bool
+     */
+    public function isCategoryExportEnabled(?int $storeId = null): bool
+    {
+        return (bool)$this->getConfigValue(self::XML_PATH_CATEGORY_EXPORT, $storeId);
     }
 
     /**
