@@ -14,6 +14,8 @@ Early version (0.x), tested with Magento 2.4.9 and Odoo 17–20 Community.
 | Cancellation, partial cancellation | → | Order cancelled or lowered |
 | Credit memo | → | Draft credit note, refund payment, return receipt |
 | Products and prices | → | Products and pricelists |
+| Configurable product (optional) | → | One product with variants |
+| Category (optional) | → | Product category |
 | Stock | ⇄ | On-hand quantity (you pick the direction) |
 | Shipment with tracking number | ← | Validated delivery |
 
@@ -59,7 +61,7 @@ The log shows `success` with the Odoo ID. Orders also get a history note, which 
 
 - **Temporary** (network, timeout, server error, rejected key): retried after 1, 5, 15 and 60 minutes by default.
 - **Permanent** (for example an unknown SKU): marked `dead` with the reason. Fix it, then press **Replay** in the
-  export or refund log.
+  export or refund log. A product is sent again when you save it.
 </details>
 
 <details>
@@ -75,6 +77,8 @@ With stock or shipment import on, cron asks Odoo what changed and queues each ch
 | Order (`sale.order`) | Magento order number, in *Customer Reference* |
 | Customer (`res.partner`) | Email; addresses become contacts below it |
 | Product | SKU = *Internal Reference* |
+| Configurable product | One product template; each child is a variant, matched by SKU |
+| Category | Name and parent, under a top category `Magento` |
 | Shipping and discount lines | Service products `SHIPPING` and `DISCOUNT` |
 | Tax | Same percent, tax-excluded (or your tax mapping) |
 | Currency | Pricelist `Magento <currency>`, created for you |
@@ -95,6 +99,8 @@ bin/magento setup:upgrade
 
 In production mode also run `setup:di:compile` and `setup:static-content:deploy`.
 
+To update, run `composer update magetips/module-odoo`, then `bin/magento setup:upgrade`, and restart your consumers.
+
 Magento cron starts the consumers. To run them yourself (for example with Supervisor):
 
 ```bash
@@ -112,7 +118,8 @@ bin/magento queue:consumers:start magetips.odoo.order.status
 
 1. Create a separate user for the connector and, signed in as that user, an API key (**Account Security**).
 2. Give it rights for what you use: **Sales** (Administrator, to create pricelists), **Invoicing** for payments,
-   **Inventory** for stock and shipments, and product creation for product export.
+   **Inventory** for stock and shipments, and product creation for product export (with attributes and product
+   categories, if you send configurable products or categories).
 3. Create the service products `SHIPPING` and `DISCOUNT`.
 4. Switch on your shop's currencies and check that a tax-excluded sales tax exists for each tax percent.
 
@@ -200,6 +207,50 @@ Add rules to decide per situation:
 Approving never invoices, ships, cancels or refunds. A dismissed change stays dismissed; only "Order total changed" is
 listed again if the total matches and then differs once more.
 
+## Products
+
+Switch on **Send products to Odoo**, then run `magetips:odoo:product:export --all` once, and again after mass updates
+or imports. Simple and virtual products are sent on every save, with their prices. Magento overwrites name, weight and
+price.
+
+### Variants
+
+For a SKU that is a variant in Odoo, only weight and mapped variant fields (barcode, volume, cost) are written, so the
+other variants are not renamed or repriced. This also holds for a single product you gave an attribute in Odoo.
+
+### Configurable products
+
+Switch on **Send configurable products** (off by default).
+
+| In Magento | In Odoo |
+|---|---|
+| Configurable product | One product; only the variants Magento has are created |
+| Child | Variant; saving it exports its parent |
+| Lowest child price | Sales price; each child's own price is in the pricelists |
+| Child removed | Nothing is deleted |
+| Option renamed | The value is renamed, if no other Odoo product uses it |
+| Child gets another option | Reported as failed, the variant keeps its values |
+| Configurable attribute added or removed | Reported as failed; change it in Odoo first |
+
+- A child that Odoo already has as its own product stays one. It is still updated, and the log names it.
+- **A child got another option:** in Odoo, clear the *Internal Reference* of its variant, then save the product again.
+
+### Categories
+
+Switch on **Send product categories** (off by default). Odoo allows one internal category per product, so the deepest
+Magento category is used, copied with its parents under `Magento`. It is set only when the product is created, as a
+category can decide the accounts Odoo books on. Moving or renaming a category in Magento does not change the one in
+Odoo. Website categories are not sent.
+
+### Failed product exports
+
+There is no admin list yet. The reason is in `var/log/magetips_odoo.log`, and email alerts report the failures. Fix the cause
+and save the product again.
+
+### Several consumers
+
+Simple products are exported side by side, configurable ones one at a time, so that nothing is created twice in Odoo.
+
 ## Payment methods
 
 **Add one (no code):** under **Payments to create in Odoo** press **Add payment method**, pick the Magento method and
@@ -278,21 +329,6 @@ See exactly what was sent, with personal data masked.
 - **Returns:** a return receipt is created only for "Return to Stock" in the admin, and not with stock direction
   Magento → Odoo.
 - **Cancellations:** if Odoo already delivered the order, handle it there as a return.
-- **Products:** simple and virtual products, and configurable ones if switched on. Magento overwrites name, weight and price. For a
-  SKU that is a variant in Odoo, only weight and mapped variant fields (barcode, volume, cost) are written, so the
-  other variants are not renamed or repriced. This also holds for a single product you gave an attribute in Odoo. Run the export command
-  after mass updates or imports.
-- **Configurable products** (off by default): one Odoo product with a variant per child, and only the variants
-  Magento has. Saving a child exports its parent. The sales price is the lowest child price; each child's own price is
-  in the pricelists. A child that Odoo already has as its own product stays one and is logged. Nothing is deleted in
-  Odoo, and adding or removing a configurable attribute has to be done in Odoo first. A renamed
-  option is renamed in Odoo if no other product there uses the value. A child that got other options is reported as
-  failed: clear the Internal Reference of its Odoo variant, then save the product again.
-- **Several consumers:** simple products are exported side by side, configurable ones one at a time, so that nothing is
-  created twice in Odoo.
-- **Categories** (off by default): Odoo allows one internal category per product, so the deepest Magento category is
-  used, copied with its parents under "Magento". It is set only when the product is created, as a category can decide
-  the accounts Odoo books on. Website categories are not sent.
 - **Stock, Magento → Odoo:** simple storable products only, without lot or serial numbers.
 - **Totals:** a difference above 0.05 between Magento and Odoo is shown as a warning.
 
