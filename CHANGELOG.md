@@ -2,6 +2,14 @@
 
 This project follows [Semantic Versioning](https://semver.org). Before 1.0.0, a minor release may change behaviour.
 
+## 0.10.2 - 2026-12-25
+
+Documentation only; the code is the same as 0.10.1.
+
+### Changed
+
+- The README explains products, variants, configurable products, categories and how to update.
+
 ## 0.10.1 - 2026-12-25
 
 ### Fixed
