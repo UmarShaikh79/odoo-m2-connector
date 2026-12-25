@@ -84,4 +84,12 @@ class ProductQueueRepository implements ProductQueueRepositoryInterface
     {
         return $this->getService->getDueIds($staleMinutes, $limit);
     }
+
+    /**
+     * @inheritdoc
+     */
+    public function saveOdooTemplateId(int $productId, int $templateId): void
+    {
+        $this->changeService->saveOdooTemplateId($productId, $templateId);
+    }
 }

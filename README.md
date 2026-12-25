@@ -151,6 +151,7 @@ Place an order. **Sales → Operations → Odoo Export Log** should show `succes
 | Confirm orders in Odoo for | Payment methods whose orders are confirmed. Empty: all stay quotations. Not confirmed if the totals differ |
 | Payments to create in Odoo | See [Payment methods](#payment-methods) |
 | Send products to Odoo | First load: `magetips:odoo:product:export --all` |
+| Send configurable products | One Odoo product with variants; needs the setting above |
 | Send credit memos to Odoo | Draft credit note, refund payment and return receipt |
 | Retry delays | Seconds, one per retry |
 | Debug logging | Every API call, personal data masked. Switch off after use |
@@ -276,10 +277,14 @@ See exactly what was sent, with personal data masked.
 - **Returns:** a return receipt is created only for "Return to Stock" in the admin, and not with stock direction
   Magento → Odoo.
 - **Cancellations:** if Odoo already delivered the order, handle it there as a return.
-- **Products:** simple and virtual products only. Magento overwrites name, weight and price. For a
+- **Products:** simple and virtual products, and configurable ones if switched on. Magento overwrites name, weight and price. For a
   SKU that is a variant in Odoo, only weight and mapped variant fields (barcode, volume, cost) are written, so the
   other variants are not renamed or repriced. Run the export command
   after mass updates or imports.
+- **Configurable products** (off by default): one Odoo product with a variant per child, and only the variants
+  Magento has. Saving a child exports its parent. The sales price is the lowest child price; each child's own price is
+  in the pricelists. A child that Odoo already has as its own product stays one and is logged. Nothing is deleted in
+  Odoo, and adding or removing a configurable attribute has to be done in Odoo first.
 - **Stock, Magento → Odoo:** simple storable products only, without lot or serial numbers.
 - **Totals:** a difference above 0.05 between Magento and Odoo is shown as a warning.
 
@@ -304,7 +309,7 @@ Log files: `var/log/magetips_odoo.log` and `var/log/magetips_odoo_debug.log`.
 - Currency conversion, gift cards, store credit, reward points, combined tax rates, fiscal positions.
 - Updating existing Odoo customers, VAT numbers, waiting for payment before export.
 - RMA requests, exchanges, linking a credit note to its Odoo invoice.
-- Several warehouses; configurable, bundle and grouped parents; variants, images, categories.
+- Several warehouses; bundle and grouped parents; images, categories.
 - Bundles with dynamic price are untested.
 - No admin list of failed product exports.
 - Very large import backlogs; a shipment replayed after a crash can ship a partial delivery twice.

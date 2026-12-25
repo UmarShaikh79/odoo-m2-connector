@@ -78,4 +78,16 @@ class ChangeProductQueueService
             'next_attempt_at' => $nextAttempt,
         ]);
     }
+
+    /**
+     * Keep the Odoo template of a configurable product.
+     *
+     * @param int $productId
+     * @param int $templateId
+     * @return void
+     */
+    public function saveOdooTemplateId(int $productId, int $templateId): void
+    {
+        $this->resource->saveOdooTemplateId($productId, $templateId);
+    }
 }

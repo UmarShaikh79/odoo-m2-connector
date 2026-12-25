@@ -26,6 +26,7 @@ interface ProductQueueInterface
     public const SKU = 'sku';
     public const STATUS = 'status';
     public const ATTEMPTS = 'attempts';
+    public const ODOO_TEMPLATE_ID = 'odoo_template_id';
 
     /**
      * Get the product ID.
@@ -86,4 +87,19 @@ interface ProductQueueInterface
      * @return void
      */
     public function setAttempts(?int $attempts): void;
+
+    /**
+     * Get the Odoo template ID of a configurable product.
+     *
+     * @return int|null
+     */
+    public function getOdooTemplateId(): ?int;
+
+    /**
+     * Set the Odoo template ID.
+     *
+     * @param int|null $odooTemplateId
+     * @return void
+     */
+    public function setOdooTemplateId(?int $odooTemplateId): void;
 }

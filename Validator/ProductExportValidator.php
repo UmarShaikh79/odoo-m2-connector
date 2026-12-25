@@ -17,6 +17,7 @@ namespace MageTips\Odoo\Validator;
 
 use Magento\Catalog\Api\Data\ProductInterface;
 use Magento\Catalog\Model\Product\Type;
+use Magento\ConfigurableProduct\Model\Product\Type\Configurable;
 use MageTips\Odoo\System\Config;
 
 /**
@@ -56,10 +57,24 @@ class ProductExportValidator
             return false;
         }
 
-        if (!in_array($product->getTypeId(), self::TYPES, true)) {
+        if (!in_array($product->getTypeId(), $this->getTypes(), true)) {
             return false;
         }
 
         return (string)$product->getSku() !== '';
+    }
+
+    /**
+     * Get the product types that are sent.
+     *
+     * @return string[]
+     */
+    public function getTypes(): array
+    {
+        if (!$this->config->isConfigurableExportEnabled()) {
+            return self::TYPES;
+        }
+
+        return array_merge(self::TYPES, [Configurable::TYPE_CODE]);
     }
 }

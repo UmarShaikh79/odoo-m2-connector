@@ -96,4 +96,22 @@ class ProductQueue extends AbstractSimpleObject implements ProductQueueInterface
     {
         $this->setData(self::ATTEMPTS, $attempts);
     }
+
+    /**
+     * @inheritdoc
+     */
+    public function getOdooTemplateId(): ?int
+    {
+        $value = $this->_get(self::ODOO_TEMPLATE_ID);
+
+        return $value === null ? null : (int)$value;
+    }
+
+    /**
+     * @inheritdoc
+     */
+    public function setOdooTemplateId(?int $odooTemplateId): void
+    {
+        $this->setData(self::ODOO_TEMPLATE_ID, $odooTemplateId);
+    }
 }

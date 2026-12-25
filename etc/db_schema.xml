@@ -60,6 +60,7 @@
         <column xsi:type="int" name="entity_id" unsigned="true" nullable="false" identity="true" comment="ID"/>
         <column xsi:type="int" name="product_id" unsigned="true" nullable="false" comment="Magento product id"/>
         <column xsi:type="varchar" name="sku" nullable="false" length="64" comment="SKU"/>
+        <column xsi:type="int" name="odoo_template_id" unsigned="true" nullable="true" comment="Odoo template of a configurable product"/>
         <column xsi:type="varchar" name="status" nullable="false" length="16" default="pending" comment="pending|processing|retry|success|dead"/>
         <column xsi:type="smallint" name="attempts" unsigned="true" nullable="false" default="0" comment="Attempts so far"/>
         <column xsi:type="text" name="last_error" nullable="true" comment="Last error message"/>

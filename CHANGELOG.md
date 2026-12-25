@@ -2,6 +2,14 @@
 
 This project follows [Semantic Versioning](https://semver.org). Before 1.0.0, a minor release may change behaviour.
 
+## 0.9.0 - 2026-12-25
+
+Run `setup:upgrade` after updating: the product queue table gets a column.
+
+### Added
+
+- Configurable products can be sent as one Odoo product with variants. Off by default.
+
 ## 0.8.1 - 2026-12-25
 
 ### Fixed

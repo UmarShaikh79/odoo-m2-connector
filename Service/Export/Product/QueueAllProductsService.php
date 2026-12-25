@@ -28,6 +28,9 @@ class QueueAllProductsService
 {
     private const BATCH = 1000;
 
+    /** @var ProductExportValidator */
+    private $validator;
+
     /** @var CollectionFactory */
     private $collectionFactory;
 
@@ -37,13 +40,16 @@ class QueueAllProductsService
     /**
      * @param CollectionFactory $collectionFactory
      * @param QueueProductService $queueProduct
+     * @param ProductExportValidator $validator
      */
     public function __construct(
         CollectionFactory $collectionFactory,
-        QueueProductService $queueProduct
+        QueueProductService $queueProduct,
+        ProductExportValidator $validator
     ) {
         $this->collectionFactory = $collectionFactory;
         $this->queueProduct = $queueProduct;
+        $this->validator = $validator;
     }
 
     /**
@@ -58,7 +64,7 @@ class QueueAllProductsService
         $lastId = 0;
         do {
             $collection = $this->collectionFactory->create();
-            $collection->addFieldToFilter('type_id', ['in' => ProductExportValidator::TYPES]);
+            $collection->addFieldToFilter('type_id', ['in' => $this->validator->getTypes()]);
             $collection->addFieldToFilter('entity_id', ['gt' => $lastId]);
             if ($skus) {
                 $collection->addFieldToFilter('sku', ['in' => $skus]);

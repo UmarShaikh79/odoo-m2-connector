@@ -44,7 +44,7 @@ class FakeOdooClient extends OdooClient
     }
 
     /**
-     * Set the answer of one call. A \Throwable is thrown.
+     * Set the answer of one call. A \Throwable is thrown, a \Closure gets the payload and returns the answer.
      *
      * @param string $call "model.method"
      * @param mixed $answer
@@ -64,6 +64,9 @@ class FakeOdooClient extends OdooClient
         $answer = $this->answers[$model . '.' . $method] ?? [];
         if ($answer instanceof \Throwable) {
             throw $answer;
+        }
+        if ($answer instanceof \Closure) {
+            return $answer($payload);
         }
 
         return $answer;

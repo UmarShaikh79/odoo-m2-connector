@@ -76,4 +76,13 @@ interface ProductQueueRepositoryInterface
      * @return int[]
      */
     public function getDueIds(int $staleMinutes, int $limit): array;
+
+    /**
+     * Keep the Odoo template of a configurable product.
+     *
+     * @param int $productId
+     * @param int $templateId
+     * @return void
+     */
+    public function saveOdooTemplateId(int $productId, int $templateId): void;
 }

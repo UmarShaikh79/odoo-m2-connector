@@ -154,4 +154,20 @@ class ProductQueueResource extends AbstractDb
             $staleMinutes
         );
     }
+
+    /**
+     * Keep the Odoo template of a product.
+     *
+     * @param int $productId
+     * @param int $templateId
+     * @return void
+     */
+    public function saveOdooTemplateId(int $productId, int $templateId): void
+    {
+        $this->getConnection()->update(
+            $this->getMainTable(),
+            ['odoo_template_id' => $templateId],
+            ['product_id = ?' => $productId]
+        );
+    }
 }

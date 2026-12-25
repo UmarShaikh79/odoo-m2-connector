@@ -89,6 +89,7 @@
             "entity_id": true,
             "product_id": true,
             "sku": true,
+            "odoo_template_id": true,
             "status": true,
             "attempts": true,
             "last_error": true,

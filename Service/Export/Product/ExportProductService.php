@@ -16,13 +16,11 @@ declare(strict_types=1);
 namespace MageTips\Odoo\Service\Export\Product;
 
 use Magento\Catalog\Model\Product;
-use MageTips\Odoo\Mapper\Product\NetPriceMapper;
 use MageTips\Odoo\Mapper\Product\ProductPayloadMapper;
+use MageTips\Odoo\Service\Export\Price\GetListPriceService;
 use MageTips\Odoo\Service\Mapping\ApplyMappingsService;
 use MageTips\Odoo\Service\Odoo\OdooClient;
 use MageTips\Odoo\Service\Payload\StorePayloadService;
-use Magento\Store\Model\StoreManagerInterface;
-use Psr\Log\LoggerInterface;
 
 /**
  * Creates or updates one product in Odoo, found by its SKU.
@@ -34,49 +32,37 @@ class ExportProductService
     /** @var OdooClient */
     private $odoo;
 
+    /** @var GetListPriceService */
+    private $getListPrice;
+
     /** @var ProductPayloadMapper */
     private $payloadMapper;
-
-    /** @var NetPriceMapper */
-    private $netPrice;
 
     /** @var ApplyMappingsService */
     private $applyMappings;
 
-    /** @var StoreManagerInterface */
-    private $storeManager;
-
     /** @var StorePayloadService */
     private $storePayload;
-
-    /** @var LoggerInterface */
-    private $logger;
 
     /**
      * @param OdooClient $odoo
      * @param ProductPayloadMapper $payloadMapper
-     * @param NetPriceMapper $netPrice
+     * @param GetListPriceService $getListPrice
      * @param ApplyMappingsService $applyMappings
-     * @param StoreManagerInterface $storeManager
      * @param StorePayloadService $storePayload
-     * @param LoggerInterface $logger
      */
     public function __construct(
         OdooClient $odoo,
         ProductPayloadMapper $payloadMapper,
-        NetPriceMapper $netPrice,
+        GetListPriceService $getListPrice,
         ApplyMappingsService $applyMappings,
-        StoreManagerInterface $storeManager,
-        StorePayloadService $storePayload,
-        LoggerInterface $logger
+        StorePayloadService $storePayload
     ) {
         $this->odoo = $odoo;
         $this->payloadMapper = $payloadMapper;
-        $this->netPrice = $netPrice;
+        $this->getListPrice = $getListPrice;
         $this->applyMappings = $applyMappings;
-        $this->storeManager = $storeManager;
         $this->storePayload = $storePayload;
-        $this->logger = $logger;
     }
 
     /**
@@ -146,7 +132,7 @@ class ExportProductService
      */
     private function getValues(Product $product, bool $isNew): array
     {
-        $price = $this->getListPrice($product);
+        $price = $this->getListPrice->execute($product);
         $mapped = $this->applyMappings->executeForProduct($product, $isNew);
 
         // The connector's own fields win over mapped ones.
@@ -164,33 +150,5 @@ class ExportProductService
     {
         $sku = (string)$product->getSku();
         $this->storePayload->execute('export', 'product', $sku, 'product.product', $values);
-    }
-
-    /**
-     * Odoo's sales price is in the company currency, so it is only written when the shop uses the same one.
-     *
-     * @param Product $product
-     * @return float|null
-     */
-    private function getListPrice(Product $product): ?float
-    {
-        $store = $this->storeManager->getDefaultStoreView();
-        $shopCurrency = (string)$store->getBaseCurrencyCode();
-        $companies = $this->odoo->call('res.company', 'search_read', [
-            'domain' => [],
-            'fields' => ['currency_id'],
-            'limit' => 1,
-        ]);
-        $odooCurrency = (string)($companies[0]['currency_id'][1] ?? '');
-        if ($odooCurrency !== $shopCurrency) {
-            $this->logger->warning(
-                'sales price not written: Odoo and the shop use different currencies, see the pricelists',
-                ['sku' => $product->getSku(), 'odoo' => $odooCurrency, 'shop' => $shopCurrency]
-            );
-
-            return null;
-        }
-
-        return $this->netPrice->map($product, (float)$product->getPrice(), (int)$store->getId());
     }
 }

@@ -17,6 +17,7 @@
         <magetips_odoo>
             <general>
                 <product_export>0</product_export>
+                <configurable_export>0</configurable_export>
                 <creditmemo_export>0</creditmemo_export>
                 <enabled>0</enabled>
                 <stock_direction>off</stock_direction>

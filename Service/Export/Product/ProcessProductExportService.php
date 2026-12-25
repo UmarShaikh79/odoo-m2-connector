@@ -16,10 +16,10 @@ declare(strict_types=1);
 namespace MageTips\Odoo\Service\Export\Product;
 
 use Magento\Catalog\Api\ProductRepositoryInterface;
+use Magento\Framework\Phrase;
 use MageTips\Odoo\Api\ProductQueueRepositoryInterface as Queue;
 use MageTips\Odoo\Exception\PermanentException;
 use MageTips\Odoo\Exception\TransientException;
-use MageTips\Odoo\Service\Export\Price\ExportPricesService;
 use MageTips\Odoo\Service\Message\MessageFormatter;
 use MageTips\Odoo\System\Config;
 use MageTips\Odoo\Validator\ProductExportValidator;
@@ -43,11 +43,8 @@ class ProcessProductExportService
     /** @var ProductExportValidator */
     private $validator;
 
-    /** @var ExportProductService */
-    private $exportProduct;
-
-    /** @var ExportPricesService */
-    private $exportPrices;
+    /** @var RouteProductExportService */
+    private $routeExport;
 
     /** @var Config */
     private $config;
@@ -62,8 +59,7 @@ class ProcessProductExportService
      * @param Queue $queue
      * @param ProductRepositoryInterface $productRepository
      * @param ProductExportValidator $validator
-     * @param ExportProductService $exportProduct
-     * @param ExportPricesService $exportPrices
+     * @param RouteProductExportService $routeExport
      * @param Config $config
      * @param MessageFormatter $formatter
      * @param LoggerInterface $logger
@@ -72,8 +68,7 @@ class ProcessProductExportService
         Queue $queue,
         ProductRepositoryInterface $productRepository,
         ProductExportValidator $validator,
-        ExportProductService $exportProduct,
-        ExportPricesService $exportPrices,
+        RouteProductExportService $routeExport,
         Config $config,
         MessageFormatter $formatter,
         LoggerInterface $logger
@@ -81,8 +76,7 @@ class ProcessProductExportService
         $this->queue = $queue;
         $this->productRepository = $productRepository;
         $this->validator = $validator;
-        $this->exportProduct = $exportProduct;
-        $this->exportPrices = $exportPrices;
+        $this->routeExport = $routeExport;
         $this->config = $config;
         $this->formatter = $formatter;
         $this->logger = $logger;
@@ -102,7 +96,7 @@ class ProcessProductExportService
         }
 
         try {
-            $this->export($productId);
+            $note = $this->export($productId);
         } catch (TransientException $e) {
             $this->retry($productId, $e);
             return;
@@ -114,26 +108,24 @@ class ProcessProductExportService
             return;
         }
 
-        $this->queue->finish($productId, Queue::SUCCESS);
+        $this->queue->finish($productId, Queue::SUCCESS, $note ? $this->formatter->encode($note) : null);
     }
 
     /**
-     * Export the product and its prices.
+     * Export the product.
      *
      * @param int $productId
-     * @return void
+     * @return Phrase|null A note to keep with the result
      */
-    private function export(int $productId): void
+    private function export(int $productId): ?Phrase
     {
         // Store 0: the product itself carries the values of the default level.
         $product = $this->productRepository->getById($productId, false, 0, true);
         if (!$this->validator->isExportable($product)) {
-            return;
+            return null;
         }
 
-        $odooId = $this->exportProduct->execute($product);
-        $this->exportPrices->execute($productId, (string)$product->getSku(), $odooId);
-        $this->logger->info('product exported', ['sku' => $product->getSku(), 'odoo_id' => $odooId]);
+        return $this->routeExport->execute($product);
     }
 
     /**

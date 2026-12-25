@@ -43,6 +43,7 @@ class PayloadMasker
     /** Models where "name" is a document number or product name, not a person. */
     private const SAFE_NAME_MODELS = [
         'sale.order', 'stock.picking', 'product.product', 'account.tax', 'product.pricelist',
+        'product.template', 'product.attribute', 'product.attribute.value',
     ];
 
     /**

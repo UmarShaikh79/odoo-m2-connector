@@ -102,6 +102,14 @@
                     <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
                     <comment>Simple and virtual products, with their prices, on every save. Magento wins: the name, weight and price in Odoo are overwritten. For the first load run bin/magento magetips:odoo:product:export --all.</comment>
                 </field>
+                <field id="configurable_export" translate="label comment" type="select" sortOrder="49" showInDefault="1">
+                    <label>Send configurable products</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment>A configurable product becomes one Odoo product, and its children become variants. A child that Odoo already has as its own product stays separate. Nothing is deleted in Odoo.</comment>
+                    <depends>
+                        <field id="product_export">1</field>
+                    </depends>
+                </field>
                 <field id="creditmemo_export" translate="label comment" type="select" sortOrder="49" showInDefault="1">
                     <label>Send credit memos to Odoo</label>
                     <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>

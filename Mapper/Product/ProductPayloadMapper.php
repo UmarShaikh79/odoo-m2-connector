@@ -77,6 +77,17 @@ class ProductPayloadMapper
     }
 
     /**
+     * Keep the values that belong to the template of a product with variants.
+     *
+     * @param array $values
+     * @return array
+     */
+    public function mapTemplate(array $values): array
+    {
+        return array_diff_key($values, array_flip(self::VARIANT_FIELDS));
+    }
+
+    /**
      * Map the product type. Only for new products: Odoo does not let it change once stock has moved.
      *
      * @param Product $product
@@ -84,7 +95,17 @@ class ProductPayloadMapper
      */
     public function mapType(Product $product): array
     {
-        $isStocked = $product->getTypeId() === Type::TYPE_SIMPLE;
+        return $this->mapStockType($product->getTypeId() === Type::TYPE_SIMPLE);
+    }
+
+    /**
+     * Map the type fields of a stocked product or a service.
+     *
+     * @param bool $isStocked
+     * @return array
+     */
+    public function mapStockType(bool $isStocked): array
+    {
         if ($this->config->getOdooVersion() < self::FIRST_STORABLE_FLAG_VERSION) {
             return ['detailed_type' => $isStocked ? 'product' : 'service'];
         }
