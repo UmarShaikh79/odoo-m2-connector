@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace MageTips\Odoo\Service\Export\Product\Configurable;
 
+use MageTips\Odoo\Service\Odoo\LockService;
 use MageTips\Odoo\Data\Product\Configurable;
 use MageTips\Odoo\Data\Product\OdooAttribute;
 use MageTips\Odoo\Data\Product\OdooAttributeFactory;
@@ -27,6 +28,9 @@ use MageTips\Odoo\Service\Odoo\OdooClient;
  */
 class ResolveAttributeService
 {
+    /** @var LockService */
+    private $lock;
+
     /** @var OdooClient */
     private $odoo;
 
@@ -34,13 +38,16 @@ class ResolveAttributeService
     private $attributeFactory;
 
     /**
+     * @param LockService $lock
      * @param OdooClient $odoo
      * @param OdooAttributeFactory $attributeFactory
      */
     public function __construct(
+        LockService $lock,
         OdooClient $odoo,
         OdooAttributeFactory $attributeFactory
     ) {
+        $this->lock = $lock;
         $this->odoo = $odoo;
         $this->attributeFactory = $attributeFactory;
     }
@@ -83,6 +90,19 @@ class ResolveAttributeService
     private function getAttributeId(string $label): int
     {
         $found = $this->find('product.attribute', [['name', '=', $label], ['create_variant', '=', 'dynamic']]);
+
+        return $found ?: $this->lock->execute(LockService::SHARED, fn () => $this->findOrCreate($label));
+    }
+
+    /**
+     * Find or create the attribute, while no other consumer can.
+     *
+     * @param string $label
+     * @return int
+     */
+    private function findOrCreate(string $label): int
+    {
+        $found = $this->find('product.attribute', [['name', '=', $label], ['create_variant', '=', 'dynamic']]);
         if ($found) {
             return $found;
         }
@@ -104,9 +124,12 @@ class ResolveAttributeService
      */
     private function getValueId(int $attributeId, string $name): int
     {
-        $found = $this->find('product.attribute.value', [['attribute_id', '=', $attributeId], ['name', '=', $name]]);
+        $domain = [['attribute_id', '=', $attributeId], ['name', '=', $name]];
+        $values = ['attribute_id' => $attributeId, 'name' => $name];
 
-        return $found ?: $this->create('product.attribute.value', ['attribute_id' => $attributeId, 'name' => $name]);
+        return $this->find('product.attribute.value', $domain)
+            ?: $this->lock->execute(LockService::SHARED, fn () => $this->find('product.attribute.value', $domain)
+                ?: $this->create('product.attribute.value', $values));
     }
 
     /**

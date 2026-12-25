@@ -17,7 +17,7 @@ namespace MageTips\Odoo\Service\Export\Product\Configurable;
 
 use Magento\Catalog\Model\Product;
 use MageTips\Odoo\Data\Product\Configurable;
-use MageTips\Odoo\Api\ProductQueueRepositoryInterface;
+use MageTips\Odoo\Exception\ProductException;
 use MageTips\Odoo\Data\Product\Variant;
 use MageTips\Odoo\Mapper\Product\ConfigurableMapper;
 use MageTips\Odoo\Service\Export\Price\ExportPricesService;
@@ -34,8 +34,11 @@ class ExportConfigurableService
     /** @var OdooClient */
     private $odoo;
 
-    /** @var FindParentService */
-    private $findParent;
+    /** @var CheckVariantOptionsService */
+    private $checkOptions;
+
+    /** @var FindTemplateService */
+    private $findTemplate;
 
     /** @var ConfigurableMapper */
     private $mapper;
@@ -55,40 +58,37 @@ class ExportConfigurableService
     /** @var ExportPricesService */
     private $exportPrices;
 
-    /** @var ProductQueueRepositoryInterface */
-    private $queue;
-
     /**
      * @param OdooClient $odoo
      * @param ConfigurableMapper $mapper
-     * @param FindParentService $findParent
+     * @param FindTemplateService $findTemplate
+     * @param CheckVariantOptionsService $checkOptions
      * @param ResolveAttributeService $resolveAttribute
      * @param SyncTemplateService $syncTemplate
      * @param SyncVariantService $syncVariant
      * @param ExportProductService $exportProduct
      * @param ExportPricesService $exportPrices
-     * @param ProductQueueRepositoryInterface $queue
      */
     public function __construct(
         OdooClient $odoo,
         ConfigurableMapper $mapper,
-        FindParentService $findParent,
+        FindTemplateService $findTemplate,
+        CheckVariantOptionsService $checkOptions,
         ResolveAttributeService $resolveAttribute,
         SyncTemplateService $syncTemplate,
         SyncVariantService $syncVariant,
         ExportProductService $exportProduct,
-        ExportPricesService $exportPrices,
-        ProductQueueRepositoryInterface $queue
+        ExportPricesService $exportPrices
     ) {
         $this->odoo = $odoo;
         $this->mapper = $mapper;
-        $this->findParent = $findParent;
+        $this->findTemplate = $findTemplate;
+        $this->checkOptions = $checkOptions;
         $this->resolveAttribute = $resolveAttribute;
         $this->syncTemplate = $syncTemplate;
         $this->syncVariant = $syncVariant;
         $this->exportProduct = $exportProduct;
         $this->exportPrices = $exportPrices;
-        $this->queue = $queue;
     }
 
     /**
@@ -103,11 +103,13 @@ class ExportConfigurableService
     {
         $configurable = $this->mapper->map($parent);
         if (!$configurable->getVariants()) {
+            $this->assertNoChildren($parent);
+
             return [];
         }
 
         $found = $this->findBySku($configurable->getVariants());
-        $templateId = $this->getTemplateId((int)$parent->getId(), $configurable, $found);
+        $templateId = $this->findTemplate->execute($parent, $configurable, $found);
         $own = [];
         $separate = [];
         $knownIds = [];
@@ -134,6 +136,7 @@ class ExportConfigurableService
         }
 
         $configurable->setVariants($own);
+        $this->checkOptions->execute($configurable, $knownIds);
         $attributes = $this->resolveAttribute->execute($configurable);
         $templateId = $this->syncTemplate->execute($parent, $configurable, $attributes, $templateId);
         $variantIds = $this->syncVariant->execute($templateId, $own, $attributes, $knownIds);
@@ -164,57 +167,19 @@ class ExportConfigurableService
     }
 
     /**
-     * The saved template, or the one a child of this product already is a variant of.
+     * No variant could be read: that is fine without children, and a problem with them.
      *
-     * @param int $parentId
-     * @param Configurable $configurable
-     * @param array $found Odoo variants by SKU
-     * @return int 0 if there is none yet
+     * @param Product $parent
+     * @return void
+     * @throws ProductException
      */
-    private function getTemplateId(int $parentId, Configurable $configurable, array $found): int
+    private function assertNoChildren(Product $parent): void
     {
-        $saved = (int)$this->queue->getByProductId($parentId)->getOdooTemplateId();
-        if ($saved && $this->hasAttributes($saved, $configurable->getAttributeLabels())) {
-            return $saved;
+        $childIds = $parent->getTypeInstance()->getChildrenIds($parent->getId());
+        if (array_merge([], ...array_values($childIds))) {
+            $sku = (string)$parent->getSku();
+            throw new ProductException(__('No child of %1 has a value for every attribute', $sku));
         }
-
-        foreach ($configurable->getVariants() as $variant) {
-            $child = $variant->getProduct();
-            $row = $found[(string)$child->getSku()] ?? null;
-            if (empty($row['product_template_attribute_value_ids'])) {
-                continue;
-            }
-
-            // A child of several configurable products belongs to the first one only.
-            if ($this->findParent->execute((int)$child->getId()) === $parentId) {
-                return (int)$row['product_tmpl_id'][0];
-            }
-        }
-
-        return 0;
-    }
-
-    /**
-     * A saved ID can point at an unrelated product once the Odoo database is replaced.
-     *
-     * @param int $templateId
-     * @param string[] $labels
-     * @return bool
-     */
-    private function hasAttributes(int $templateId, array $labels): bool
-    {
-        $lines = $this->odoo->call('product.template.attribute.line', 'search_read', [
-            'domain' => [['product_tmpl_id', '=', $templateId]],
-            'fields' => ['attribute_id'],
-        ]);
-        $names = array_map(
-            static fn (array $line) => str_replace(' (Magento)', '', (string)$line['attribute_id'][1]),
-            $lines
-        );
-        sort($names);
-        sort($labels);
-
-        return $names === $labels;
     }
 
     /**

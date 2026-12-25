@@ -79,16 +79,23 @@ class ConfigurableMapper
                 continue;
             }
 
+            $key = (string)json_encode($options);
+            if (isset($variants[$key])) {
+                $context = ['sku' => $child->getSku()];
+                $this->logger->warning('variant left out, another child has the same options', $context);
+                continue;
+            }
+
             $variant = $this->variantFactory->create();
             $variant->setProduct($child);
             $variant->setOptions($options);
-            // Two children with the same options can only be one Odoo variant; the first one wins.
-            $variants += [(string)json_encode($options) => $variant];
+            $variants[$key] = $variant;
         }
 
         $configurable = $this->configurableFactory->create();
         $configurable->setAttributeLabels(array_values($labels));
         $configurable->setVariants(array_values($variants));
+        $configurable->setAllOptions($this->getAllOptions($parent, $labels));
 
         return $configurable;
     }
@@ -107,7 +114,43 @@ class ConfigurableMapper
             $labels[$productAttribute->getAttributeCode()] = (string)$productAttribute->getFrontendLabel();
         }
 
+        return $this->makeUnique($labels);
+    }
+
+    /**
+     * Add the code to labels that two attributes share, so that Odoo gets two attributes.
+     *
+     * @param string[] $labels Labels by attribute code
+     * @return string[]
+     */
+    private function makeUnique(array $labels): array
+    {
+        $counts = array_count_values($labels);
+        foreach ($labels as $code => $label) {
+            if ($counts[$label] > 1) {
+                $labels[$code] = $label . ' (' . $code . ')';
+            }
+        }
+
         return $labels;
+    }
+
+    /**
+     * Get every option of the attributes.
+     *
+     * @param Product $parent
+     * @param string[] $labels Labels by attribute code
+     * @return array Option labels by attribute label
+     */
+    private function getAllOptions(Product $parent, array $labels): array
+    {
+        $options = [];
+        foreach ($labels as $code => $label) {
+            $all = $parent->getResource()->getAttribute($code)->getSource()->getAllOptions(false);
+            $options[$label] = array_map(static fn (array $option) => (string)$option['label'], $all);
+        }
+
+        return $options;
     }
 
     /**

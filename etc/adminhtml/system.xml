@@ -100,7 +100,7 @@
                 <field id="product_export" translate="label comment" type="select" sortOrder="49" showInDefault="1">
                     <label>Send products to Odoo</label>
                     <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
-                    <comment>Simple and virtual products, with their prices, on every save. Magento wins: the name, weight and price in Odoo are overwritten. For the first load run bin/magento magetips:odoo:product:export --all.</comment>
+                    <comment>Products and their prices, on every save: simple and virtual ones, and configurable ones if switched on below. Magento wins: the name, weight and price in Odoo are overwritten. For the first load run bin/magento magetips:odoo:product:export --all.</comment>
                 </field>
                 <field id="configurable_export" translate="label comment" type="select" sortOrder="49" showInDefault="1">
                     <label>Send configurable products</label>

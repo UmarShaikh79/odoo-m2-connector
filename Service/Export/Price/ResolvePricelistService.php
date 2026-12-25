@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace MageTips\Odoo\Service\Export\Price;
 
+use MageTips\Odoo\Service\Odoo\LockService;
 use MageTips\Odoo\Exception\CurrencyException;
 use MageTips\Odoo\Service\Odoo\OdooClient;
 
@@ -29,6 +30,9 @@ class ResolvePricelistService
 {
     private const NAME = 'Magento %s';
 
+    /** @var LockService */
+    private $lock;
+
     /** @var \MageTips\Odoo\Service\Odoo\OdooClient */
     private $odoo;
 
@@ -36,13 +40,16 @@ class ResolvePricelistService
     private $resolveCurrency;
 
     /**
+     * @param LockService $lock
      * @param OdooClient $odoo
      * @param ResolveCurrencyService $resolveCurrency
      */
     public function __construct(
+        LockService $lock,
         OdooClient $odoo,
         ResolveCurrencyService $resolveCurrency
     ) {
+        $this->lock = $lock;
         $this->odoo = $odoo;
         $this->resolveCurrency = $resolveCurrency;
     }
@@ -70,11 +77,20 @@ class ResolvePricelistService
     public function getOrCreate(string $name, string $code): int
     {
         $currencyId = $this->resolveCurrency->execute($code);
-        $existing = $this->search($name, $currencyId);
-        if ($existing) {
-            return $existing;
-        }
+        return $this->search($name, $currencyId)
+            ?: $this->lock->execute(LockService::SHARED, fn () => $this->search($name, $currencyId)
+                ?: $this->create($name, $currencyId));
+    }
 
+    /**
+     * Create a price list.
+     *
+     * @param string $name
+     * @param int $currencyId
+     * @return int
+     */
+    private function create(string $name, int $currencyId): int
+    {
         $values = ['name' => $name, 'currency_id' => $currencyId];
         $created = $this->odoo->call('product.pricelist', 'create', ['vals_list' => [$values]]);
 

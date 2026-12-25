@@ -107,7 +107,6 @@ class ConfigurableExportTest extends AbstractOdooTestCase
                 'default_code' => 'simple_10',
                 'product_tmpl_id' => [3, 'Old'],
                 'product_template_attribute_value_ids' => [],
-                'product_template_variant_value_ids' => [],
             ]];
         });
 
@@ -118,6 +117,26 @@ class ConfigurableExportTest extends AbstractOdooTestCase
         $this->assertCount(1, $created);
         $this->assertSame('simple_20', $created[0]['vals_list'][0]['default_code']);
         $this->assertStringContainsString('simple_10', $this->getNote('configurable'));
+    }
+
+    #[Config('magetips_odoo/general/enabled', '1', 'store', 'default')]
+    #[Config('magetips_odoo/general/product_export', '1', 'store', 'default')]
+    #[Config('magetips_odoo/general/configurable_export', '1', 'store', 'default')]
+    #[DataFixture('Magento/ConfigurableProduct/_files/product_configurable.php')]
+    public function testASavedIdOfAnUnrelatedProductIsNotWrittenTo(): void
+    {
+        // Same attribute, but no child's SKU and another name.
+        $line = ['id' => 1, 'attribute_id' => [5, 'Test Configurable']];
+        $this->odoo->answer('product.template.attribute.line.search_read', [$line]);
+        $id = $this->getId('configurable');
+        $queue = $this->objectManager->get(ProductQueueRepositoryInterface::class);
+        $queue->register($id, 'configurable');
+        $queue->saveOdooTemplateId($id, 33);
+
+        $this->export('configurable');
+
+        $this->assertSame([], $this->odoo->getCalls('product.template.write'));
+        $this->assertSame(90, $this->getRow('configurable')->getOdooTemplateId());
     }
 
     private function getNote(string $sku): string

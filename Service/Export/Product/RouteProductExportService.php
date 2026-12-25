@@ -19,6 +19,7 @@ use Magento\Catalog\Api\ProductRepositoryInterface;
 use Magento\Catalog\Model\Product;
 use Magento\ConfigurableProduct\Model\Product\Type\Configurable;
 use Magento\Framework\Phrase;
+use MageTips\Odoo\Service\Odoo\LockService;
 use MageTips\Odoo\Service\Export\Price\ExportPricesService;
 use MageTips\Odoo\Service\Export\Product\Configurable\ExportConfigurableService;
 use MageTips\Odoo\Service\Export\Product\Configurable\FindParentService;
@@ -42,6 +43,9 @@ class RouteProductExportService
     /** @var ExportPricesService */
     private $exportPrices;
 
+    /** @var LockService */
+    private $lock;
+
     /** @var ExportConfigurableService */
     private $exportConfigurable;
 
@@ -61,6 +65,7 @@ class RouteProductExportService
      * @param Config $config
      * @param ExportProductService $exportProduct
      * @param ExportPricesService $exportPrices
+     * @param LockService $lock
      * @param ExportConfigurableService $exportConfigurable
      * @param FindParentService $findParent
      * @param ProductRepositoryInterface $productRepository
@@ -71,6 +76,7 @@ class RouteProductExportService
         Config $config,
         ExportProductService $exportProduct,
         ExportPricesService $exportPrices,
+        LockService $lock,
         ExportConfigurableService $exportConfigurable,
         FindParentService $findParent,
         ProductRepositoryInterface $productRepository,
@@ -80,6 +86,7 @@ class RouteProductExportService
         $this->config = $config;
         $this->exportProduct = $exportProduct;
         $this->exportPrices = $exportPrices;
+        $this->lock = $lock;
         $this->exportConfigurable = $exportConfigurable;
         $this->findParent = $findParent;
         $this->productRepository = $productRepository;
@@ -124,7 +131,11 @@ class RouteProductExportService
      */
     private function exportWithVariants(Product $product): ?Phrase
     {
-        $separate = $this->exportConfigurable->execute($product);
+        // One at a time: configurable products share attributes, and a second save must not create a second product.
+        $separate = $this->lock->execute(
+            LockService::SHARED,
+            fn () => $this->exportConfigurable->execute($product)
+        );
         $this->logger->info('configurable product exported', ['sku' => $product->getSku()]);
         if (!$separate) {
             return null;

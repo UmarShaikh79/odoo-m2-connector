@@ -16,6 +16,8 @@ declare(strict_types=1);
 namespace MageTips\Odoo\Test\Unit\Service\Export\Product;
 
 use Magento\Catalog\Model\Product;
+use Magento\Framework\Lock\LockManagerInterface;
+use MageTips\Odoo\Service\Odoo\LockService;
 use MageTips\Odoo\Data\Product\CategoryPath;
 use MageTips\Odoo\Mapper\Product\CategoryPathMapper;
 use MageTips\Odoo\Service\Export\Product\GetCategoryValuesService;
@@ -66,6 +68,14 @@ class GetCategoryValuesServiceTest extends TestCase
         $mapper = $this->createStub(CategoryPathMapper::class);
         $mapper->method('map')->willReturn(new CategoryPath(['names' => ['Furniture']]));
 
-        return new GetCategoryValuesService($config, $mapper, $odoo);
+        return new GetCategoryValuesService($config, $mapper, $this->lock(), $odoo);
+    }
+
+    private function lock(): LockService
+    {
+        $manager = $this->createStub(LockManagerInterface::class);
+        $manager->method('lock')->willReturn(true);
+
+        return new LockService($manager);
     }
 }

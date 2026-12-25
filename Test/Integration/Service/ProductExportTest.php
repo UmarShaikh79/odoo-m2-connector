@@ -123,7 +123,7 @@ class ProductExportTest extends AbstractOdooTestCase
         $this->commit($product);
         $this->odoo->answerFrom('product_export');
         $this->odoo->answer('product.product.search_read', [
-            ['id' => 41, 'product_template_variant_value_ids' => $variantValueIds],
+            ['id' => 41, 'product_template_attribute_value_ids' => $variantValueIds],
         ]);
 
         $this->objectManager->get(ProcessProductExportService::class)->execute((int)$product->getId());

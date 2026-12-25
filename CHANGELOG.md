@@ -2,6 +2,19 @@
 
 This project follows [Semantic Versioning](https://semver.org). Before 1.0.0, a minor release may change behaviour.
 
+## 0.10.1 - 2026-12-25
+
+### Fixed
+
+- A saved Odoo product ID is only used if that product still fits, so a replaced Odoo database is not written to
+  wrongly.
+- Changed options of a child are reported instead of being ignored, and renamed options are renamed in Odoo.
+- Attributes with the same label no longer drop every variant.
+- Several product consumers running at once no longer create categories, attributes, price lists or products twice.
+  Configurable products are exported one at a time.
+- A product with one variant is no longer renamed after it while configurable products are switched off. Because of
+  this, any product with an attribute value in Odoo now counts as a variant: its name and price are not written.
+
 ## 0.10.0 - 2026-12-25
 
 ### Added

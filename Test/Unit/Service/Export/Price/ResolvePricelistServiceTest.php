@@ -15,9 +15,11 @@ declare(strict_types=1);
 
 namespace MageTips\Odoo\Test\Unit\Service\Export\Price;
 
+use Magento\Framework\Lock\LockManagerInterface;
 use MageTips\Odoo\Exception\CurrencyException;
 use MageTips\Odoo\Service\Export\Price\ResolveCurrencyService;
 use MageTips\Odoo\Service\Export\Price\ResolvePricelistService;
+use MageTips\Odoo\Service\Odoo\LockService;
 use MageTips\Odoo\Service\Odoo\OdooClient;
 use PHPUnit\Framework\TestCase;
 
@@ -72,6 +74,10 @@ class ResolvePricelistServiceTest extends TestCase
             return $answers[$model . '.' . $method];
         });
 
-        return new ResolvePricelistService($odoo, new ResolveCurrencyService($odoo));
+        $manager = $this->createStub(LockManagerInterface::class);
+        $manager->method('lock')->willReturn(true);
+        $lock = new LockService($manager);
+
+        return new ResolvePricelistService($lock, $odoo, new ResolveCurrencyService($odoo));
     }
 }

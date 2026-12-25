@@ -16,6 +16,7 @@ declare(strict_types=1);
 namespace MageTips\Odoo\Service\Export\Product;
 
 use Magento\Catalog\Model\Product;
+use MageTips\Odoo\Service\Odoo\LockService;
 use MageTips\Odoo\Mapper\Product\CategoryPathMapper;
 use MageTips\Odoo\Service\Odoo\OdooClient;
 use MageTips\Odoo\System\Config;
@@ -36,21 +37,27 @@ class GetCategoryValuesService
     /** @var CategoryPathMapper */
     private $pathMapper;
 
+    /** @var LockService */
+    private $lock;
+
     /** @var OdooClient */
     private $odoo;
 
     /**
      * @param Config $config
      * @param CategoryPathMapper $pathMapper
+     * @param LockService $lock
      * @param OdooClient $odoo
      */
     public function __construct(
         Config $config,
         CategoryPathMapper $pathMapper,
+        LockService $lock,
         OdooClient $odoo
     ) {
         $this->config = $config;
         $this->pathMapper = $pathMapper;
+        $this->lock = $lock;
         $this->odoo = $odoo;
     }
 
@@ -88,17 +95,39 @@ class GetCategoryValuesService
      */
     private function getId(string $name, int $parentId): int
     {
-        $parent = $parentId ?: false;
+        return $this->find($name, $parentId)
+            ?: $this->lock->execute(LockService::SHARED, fn () => $this->find($name, $parentId)
+                ?: $this->create($name, $parentId));
+    }
+
+    /**
+     * Find one category.
+     *
+     * @param string $name
+     * @param int $parentId 0 for a top category
+     * @return int 0 if there is none
+     */
+    private function find(string $name, int $parentId): int
+    {
         $found = $this->odoo->call('product.category', 'search', [
-            'domain' => [['name', '=', $name], ['parent_id', '=', $parent]],
+            'domain' => [['name', '=', $name], ['parent_id', '=', $parentId ?: false]],
             'limit' => 1,
         ]);
-        if ($found) {
-            return (int)$found[0];
-        }
 
+        return (int)($found[0] ?? 0);
+    }
+
+    /**
+     * Create one category.
+     *
+     * @param string $name
+     * @param int $parentId 0 for a top category
+     * @return int
+     */
+    private function create(string $name, int $parentId): int
+    {
         $created = $this->odoo->call('product.category', 'create', [
-            'vals_list' => [['name' => $name, 'parent_id' => $parent]],
+            'vals_list' => [['name' => $name, 'parent_id' => $parentId ?: false]],
         ]);
 
         return (int)$created[0];

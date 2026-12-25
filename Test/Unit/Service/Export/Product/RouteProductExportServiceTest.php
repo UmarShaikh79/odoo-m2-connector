@@ -17,6 +17,8 @@ namespace MageTips\Odoo\Test\Unit\Service\Export\Product;
 
 use Magento\Catalog\Api\ProductRepositoryInterface;
 use Magento\Catalog\Model\Product;
+use Magento\Framework\Lock\LockManagerInterface;
+use MageTips\Odoo\Service\Odoo\LockService;
 use MageTips\Odoo\Service\Export\Price\ExportPricesService;
 use MageTips\Odoo\Service\Export\Product\Configurable\ExportConfigurableService;
 use MageTips\Odoo\Service\Export\Product\Configurable\FindParentService;
@@ -93,11 +95,20 @@ class RouteProductExportServiceTest extends TestCase
             $config,
             $export,
             $this->createStub(ExportPricesService::class),
+            $this->lock(),
             $configurable ?? $this->createStub(ExportConfigurableService::class),
             $findParent,
             $products,
             $queue ?? $this->createStub(QueueProductService::class),
             $this->createStub(LoggerInterface::class)
         );
+    }
+
+    private function lock(): LockService
+    {
+        $manager = $this->createStub(LockManagerInterface::class);
+        $manager->method('lock')->willReturn(true);
+
+        return new LockService($manager);
     }
 }

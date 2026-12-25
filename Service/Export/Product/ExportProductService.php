@@ -16,6 +16,7 @@ declare(strict_types=1);
 namespace MageTips\Odoo\Service\Export\Product;
 
 use Magento\Catalog\Model\Product;
+use MageTips\Odoo\Service\Odoo\LockService;
 use MageTips\Odoo\Mapper\Product\ProductPayloadMapper;
 use MageTips\Odoo\Service\Export\Price\GetListPriceService;
 use MageTips\Odoo\Service\Mapping\ApplyMappingsService;
@@ -31,6 +32,9 @@ class ExportProductService
 {
     /** @var GetCategoryValuesService */
     private $getCategoryValues;
+
+    /** @var LockService */
+    private $lock;
 
     /** @var OdooClient */
     private $odoo;
@@ -48,6 +52,7 @@ class ExportProductService
     private $storePayload;
 
     /**
+     * @param LockService $lock
      * @param OdooClient $odoo
      * @param GetCategoryValuesService $getCategoryValues
      * @param ProductPayloadMapper $payloadMapper
@@ -56,6 +61,7 @@ class ExportProductService
      * @param StorePayloadService $storePayload
      */
     public function __construct(
+        LockService $lock,
         OdooClient $odoo,
         GetCategoryValuesService $getCategoryValues,
         ProductPayloadMapper $payloadMapper,
@@ -63,6 +69,7 @@ class ExportProductService
         ApplyMappingsService $applyMappings,
         StorePayloadService $storePayload
     ) {
+        $this->lock = $lock;
         $this->odoo = $odoo;
         $this->getCategoryValues = $getCategoryValues;
         $this->payloadMapper = $payloadMapper;
@@ -79,20 +86,31 @@ class ExportProductService
      */
     public function execute(Product $product): int
     {
-        $found = $this->odoo->call('product.product', 'search_read', [
-            'domain' => [['default_code', '=', (string)$product->getSku()]],
-            // Filled for a variant: its template has an attribute with more than one value.
-            'fields' => ['product_template_variant_value_ids'],
-            'limit' => 1,
-        ]);
+        $found = $this->find($product);
         if (empty($found)) {
             return $this->create($product);
         }
 
         $id = (int)$found[0]['id'];
-        $this->update($product, $id, !empty($found[0]['product_template_variant_value_ids']));
+        $this->update($product, $id, !empty($found[0]['product_template_attribute_value_ids']));
 
         return $id;
+    }
+
+    /**
+     * Find the product in Odoo by its SKU.
+     *
+     * @param Product $product
+     * @return array
+     */
+    private function find(Product $product): array
+    {
+        return $this->odoo->call('product.product', 'search_read', [
+            'domain' => [['default_code', '=', (string)$product->getSku()]],
+            // Filled for a variant, also while its template has one variant only.
+            'fields' => ['product_template_attribute_value_ids'],
+            'limit' => 1,
+        ]);
     }
 
     /**
@@ -107,9 +125,18 @@ class ExportProductService
             + $this->payloadMapper->mapType($product)
             + $this->getCategoryValues->execute($product);
         $this->store($product, $values);
-        $created = $this->odoo->call('product.product', 'create', ['vals_list' => [$values]]);
 
-        return (int)$created[0];
+        // The same product can be saved again while it is exported, so look once more before creating.
+        return $this->lock->execute('product_' . (int)$product->getId(), function () use ($product, $values) {
+            $found = $this->find($product);
+            if ($found) {
+                return (int)$found[0]['id'];
+            }
+
+            $created = $this->odoo->call('product.product', 'create', ['vals_list' => [$values]]);
+
+            return (int)$created[0];
+        });
     }
 
     /**

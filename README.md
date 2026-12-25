@@ -280,12 +280,16 @@ See exactly what was sent, with personal data masked.
 - **Cancellations:** if Odoo already delivered the order, handle it there as a return.
 - **Products:** simple and virtual products, and configurable ones if switched on. Magento overwrites name, weight and price. For a
   SKU that is a variant in Odoo, only weight and mapped variant fields (barcode, volume, cost) are written, so the
-  other variants are not renamed or repriced. Run the export command
+  other variants are not renamed or repriced. This also holds for a single product you gave an attribute in Odoo. Run the export command
   after mass updates or imports.
 - **Configurable products** (off by default): one Odoo product with a variant per child, and only the variants
   Magento has. Saving a child exports its parent. The sales price is the lowest child price; each child's own price is
   in the pricelists. A child that Odoo already has as its own product stays one and is logged. Nothing is deleted in
-  Odoo, and adding or removing a configurable attribute has to be done in Odoo first.
+  Odoo, and adding or removing a configurable attribute has to be done in Odoo first. A renamed
+  option is renamed in Odoo if no other product there uses the value. A child that got other options is reported as
+  failed: clear the Internal Reference of its Odoo variant, then save the product again.
+- **Several consumers:** simple products are exported side by side, configurable ones one at a time, so that nothing is
+  created twice in Odoo.
 - **Categories** (off by default): Odoo allows one internal category per product, so the deepest Magento category is
   used, copied with its parents under "Magento". It is set only when the product is created, as a category can decide
   the accounts Odoo books on. Website categories are not sent.

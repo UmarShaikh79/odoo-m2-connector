@@ -15,6 +15,8 @@ declare(strict_types=1);
 
 namespace MageTips\Odoo\Test\Unit\Service\Export\Product\Configurable;
 
+use Magento\Framework\Lock\LockManagerInterface;
+use MageTips\Odoo\Service\Odoo\LockService;
 use MageTips\Odoo\Data\Product\Configurable;
 use MageTips\Odoo\Data\Product\OdooAttribute;
 use MageTips\Odoo\Data\Product\OdooAttributeFactory;
@@ -51,10 +53,18 @@ class ResolveAttributeServiceTest extends TestCase
             'variants' => [new Variant(['options' => ['Colour' => 'Red']])],
         ]);
 
-        $attributes = (new ResolveAttributeService($odoo, $factory))->execute($configurable);
+        $attributes = (new ResolveAttributeService($this->lock(), $odoo, $factory))->execute($configurable);
 
         $this->assertSame(['name' => 'Colour (Magento)', 'create_variant' => 'dynamic'], $created[0]);
         $this->assertSame(['attribute_id' => 9, 'name' => 'Red'], $created[1]);
         $this->assertSame(['Red' => 9], $attributes['Colour']->getValueIds());
+    }
+
+    private function lock(): LockService
+    {
+        $manager = $this->createStub(LockManagerInterface::class);
+        $manager->method('lock')->willReturn(true);
+
+        return new LockService($manager);
     }
 }

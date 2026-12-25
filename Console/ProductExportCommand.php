@@ -57,7 +57,7 @@ class ProductExportCommand extends Command
     protected function configure(): void
     {
         $this->setName('magetips:odoo:product:export');
-        $this->setDescription('Queue simple and virtual products for export to Odoo');
+        $this->setDescription('Queue products for export to Odoo');
         $this->addOption(self::SKU, null, InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY, 'SKU');
         $this->addOption(self::ALL, null, InputOption::VALUE_NONE, 'All products');
         parent::configure();

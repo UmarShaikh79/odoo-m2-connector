@@ -26,6 +26,7 @@ class Configurable extends AbstractSimpleObject
 {
     private const ATTRIBUTE_LABELS = 'attribute_labels';
     private const VARIANTS = 'variants';
+    private const ALL_OPTIONS = 'all_options';
 
     /**
      * Get the labels of the configurable attributes.
@@ -67,5 +68,26 @@ class Configurable extends AbstractSimpleObject
     public function setVariants(?array $variants): void
     {
         $this->setData(self::VARIANTS, $variants);
+    }
+
+    /**
+     * Get every option the attributes have in Magento, used by this product or not.
+     *
+     * @return array|null Option labels by attribute label
+     */
+    public function getAllOptions(): ?array
+    {
+        return $this->_get(self::ALL_OPTIONS);
+    }
+
+    /**
+     * Set every option the attributes have in Magento.
+     *
+     * @param array|null $allOptions
+     * @return void
+     */
+    public function setAllOptions(?array $allOptions): void
+    {
+        $this->setData(self::ALL_OPTIONS, $allOptions);
     }
 }
