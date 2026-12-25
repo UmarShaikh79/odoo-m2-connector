@@ -49,6 +49,15 @@ class ProductMappersTest extends TestCase
         ];
     }
 
+    public function testAVariantGetsItsOwnFieldsOnly(): void
+    {
+        $mapper = new ProductPayloadMapper($this->createStub(Config::class));
+        $values = ['name' => 'Shirt Red', 'default_code' => 'SH-R', 'weight' => 1.0, 'list_price' => 9.0,
+            'barcode' => '40', 'description' => 'Red'];
+
+        $this->assertSame(['default_code' => 'SH-R', 'weight' => 1.0, 'barcode' => '40'], $mapper->mapVariant($values));
+    }
+
     public function testPriceIsLeftOutWhenThereIsNone(): void
     {
         $product = $this->createStub(Product::class);

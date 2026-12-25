@@ -58,6 +58,27 @@ class ProductExportTest extends AbstractOdooTestCase
         $this->assertGreaterThan(0, $this->countRows('magetips_odoo_payload_log'));
     }
 
+    #[Config('magetips_odoo/general/enabled', '1', 'store', 'default')]
+    #[Config('magetips_odoo/general/product_export', '1', 'store', 'default')]
+    #[DataFixture('Magento/Catalog/_files/product_simple.php')]
+    public function testAnExistingProductGetsItsName(): void
+    {
+        $values = $this->exportExisting([]);
+
+        // No price here: the test shop and the fake Odoo company use different currencies.
+        $this->assertSame(['name', 'default_code', 'weight'], array_keys($values));
+    }
+
+    #[Config('magetips_odoo/general/enabled', '1', 'store', 'default')]
+    #[Config('magetips_odoo/general/product_export', '1', 'store', 'default')]
+    #[DataFixture('Magento/Catalog/_files/product_simple.php')]
+    public function testAVariantKeepsTheNameAndPriceOfItsTemplate(): void
+    {
+        $values = $this->exportExisting([7, 8]);
+
+        $this->assertSame(['default_code', 'weight'], array_keys($values));
+    }
+
     #[DataFixture('Magento/Catalog/_files/product_simple.php')]
     public function testQueueTakesAProductOnceAndKeepsALaterChange(): void
     {
@@ -86,6 +107,30 @@ class ProductExportTest extends AbstractOdooTestCase
         $this->commit($product);
 
         $this->assertSame([], $this->productPublisher->getPublished());
+    }
+
+    /**
+     * Export a product that Odoo already has and return what was written to it.
+     *
+     * @param int[] $variantValueIds Empty unless the Odoo product is a variant
+     * @return array
+     */
+    private function exportExisting(array $variantValueIds): array
+    {
+        $products = $this->objectManager->get(ProductRepositoryInterface::class);
+        $product = $products->get('simple', true, 0, true);
+        $products->save($product);
+        $this->commit($product);
+        $this->odoo->answerFrom('product_export');
+        $this->odoo->answer('product.product.search_read', [
+            ['id' => 41, 'product_template_variant_value_ids' => $variantValueIds],
+        ]);
+
+        $this->objectManager->get(ProcessProductExportService::class)->execute((int)$product->getId());
+
+        $this->assertSame([], $this->odoo->getCalls('product.product.create'));
+
+        return $this->odoo->getCalls('product.product.write')[0]['vals'];
     }
 
     /**

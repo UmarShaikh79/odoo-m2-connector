@@ -2,6 +2,13 @@
 
 This project follows [Semantic Versioning](https://semver.org). Before 1.0.0, a minor release may change behaviour.
 
+## 0.8.1 - 2026-12-25
+
+### Fixed
+
+- Exporting a SKU that is a variant in Odoo no longer renames and reprices all variants of that product. Only the
+  variant's own fields are written.
+
 ## 0.8.0 - 2026-12-24
 
 Run `setup:upgrade` after updating: the status change table gets two columns.

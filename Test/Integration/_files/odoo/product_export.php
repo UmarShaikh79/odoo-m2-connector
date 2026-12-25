@@ -15,7 +15,7 @@ declare(strict_types=1);
 
 // What Odoo answers while an order is exported.
 return [
-    'product.product.search' => [],
+    'product.product.search_read' => [],
     'product.product.create' => [41],
     'product.product.write' => true,
     'res.company.search_read' => [['id' => 1, 'currency_id' => [1, 'USD']]],

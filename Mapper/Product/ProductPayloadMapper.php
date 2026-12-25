@@ -29,6 +29,9 @@ class ProductPayloadMapper
     /** The first version that splits the product type into "type" and "is_storable". */
     private const FIRST_STORABLE_FLAG_VERSION = 18;
 
+    /** Fields Odoo keeps on the variant itself; every other field belongs to the template and all its variants. */
+    private const VARIANT_FIELDS = ['default_code', 'barcode', 'weight', 'volume', 'standard_price'];
+
     /** @var Config */
     private $config;
 
@@ -60,6 +63,17 @@ class ProductPayloadMapper
         }
 
         return $values;
+    }
+
+    /**
+     * Keep the values that change one variant only.
+     *
+     * @param array $values
+     * @return array
+     */
+    public function mapVariant(array $values): array
+    {
+        return array_intersect_key($values, array_flip(self::VARIANT_FIELDS));
     }
 
     /**

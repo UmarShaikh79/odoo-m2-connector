@@ -276,7 +276,9 @@ See exactly what was sent, with personal data masked.
 - **Returns:** a return receipt is created only for "Return to Stock" in the admin, and not with stock direction
   Magento → Odoo.
 - **Cancellations:** if Odoo already delivered the order, handle it there as a return.
-- **Products:** simple and virtual products only. Magento overwrites name, weight and price. Run the export command
+- **Products:** simple and virtual products only. Magento overwrites name, weight and price. For a
+  SKU that is a variant in Odoo, only weight and mapped variant fields (barcode, volume, cost) are written, so the
+  other variants are not renamed or repriced. Run the export command
   after mass updates or imports.
 - **Stock, Magento → Odoo:** simple storable products only, without lot or serial numbers.
 - **Totals:** a difference above 0.05 between Magento and Odoo is shown as a warning.

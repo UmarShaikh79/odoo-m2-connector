@@ -87,31 +87,83 @@ class ExportProductService
      */
     public function execute(Product $product): int
     {
-        $sku = (string)$product->getSku();
-        $ids = $this->odoo->call('product.product', 'search', [
-            'domain' => [['default_code', '=', $sku]],
+        $found = $this->odoo->call('product.product', 'search_read', [
+            'domain' => [['default_code', '=', (string)$product->getSku()]],
+            // Filled for a variant: its template has an attribute with more than one value.
+            'fields' => ['product_template_variant_value_ids'],
             'limit' => 1,
         ]);
-        $existingId = (int)($ids[0] ?? 0);
-
-        $price = $this->getListPrice($product);
-        $mapped = $this->applyMappings->executeForProduct($product, !$existingId);
-        // The connector's own fields win over mapped ones.
-        $values = $this->payloadMapper->map($product, $price) + $mapped;
-        if (!$existingId) {
-            $values += $this->payloadMapper->mapType($product);
+        if (empty($found)) {
+            return $this->create($product);
         }
 
-        $this->storePayload->execute('export', 'product', $sku, 'product.product', $values);
-        if ($existingId) {
-            $this->odoo->call('product.product', 'write', ['ids' => [$existingId], 'vals' => $values]);
+        $id = (int)$found[0]['id'];
+        $this->update($product, $id, !empty($found[0]['product_template_variant_value_ids']));
 
-            return $existingId;
-        }
+        return $id;
+    }
 
+    /**
+     * Create the product in Odoo.
+     *
+     * @param Product $product
+     * @return int Odoo product.product ID
+     */
+    private function create(Product $product): int
+    {
+        $values = $this->getValues($product, true) + $this->payloadMapper->mapType($product);
+        $this->store($product, $values);
         $created = $this->odoo->call('product.product', 'create', ['vals_list' => [$values]]);
 
         return (int)$created[0];
+    }
+
+    /**
+     * Update the product. A variant gets its own fields only, so the other variants keep their name and price.
+     *
+     * @param Product $product
+     * @param int $id
+     * @param bool $isVariant
+     * @return void
+     */
+    private function update(Product $product, int $id, bool $isVariant): void
+    {
+        $values = $this->getValues($product, false);
+        if ($isVariant) {
+            $values = $this->payloadMapper->mapVariant($values);
+        }
+
+        $this->store($product, $values);
+        $this->odoo->call('product.product', 'write', ['ids' => [$id], 'vals' => $values]);
+    }
+
+    /**
+     * Get the values to write.
+     *
+     * @param Product $product
+     * @param bool $isNew
+     * @return array
+     */
+    private function getValues(Product $product, bool $isNew): array
+    {
+        $price = $this->getListPrice($product);
+        $mapped = $this->applyMappings->executeForProduct($product, $isNew);
+
+        // The connector's own fields win over mapped ones.
+        return $this->payloadMapper->map($product, $price) + $mapped;
+    }
+
+    /**
+     * Keep the payload for the admin.
+     *
+     * @param Product $product
+     * @param array $values
+     * @return void
+     */
+    private function store(Product $product, array $values): void
+    {
+        $sku = (string)$product->getSku();
+        $this->storePayload->execute('export', 'product', $sku, 'product.product', $values);
     }
 
     /**
